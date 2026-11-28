@@ -2,16 +2,22 @@
 name: a-stock-data
 description: 当任务需要写代码实际获取A股及相关市场数据时使用——行情/K线/逐笔(腾讯日周月前后复权+分钟线+当日逐笔、通达信官网全市场盘后包、百度)、研报(东财+新浪+同花顺+iwencai)、信号(热点/北向/龙虎榜/解禁/行业/板块资金流)、资金面(融资融券/大宗/股东户数/分红/资金流/ETF份额)、新闻(财联社/东财/华尔街见闻/新闻联播)、财务三表/F10/估值历史/ST名单、公告(巨潮)、打板(涨停池/连板/炸板率/监控池/异动)、ETF期权、舆情互动(互动易/上证e互动/热榜)、筹码分布、复权因子、申万行业变迁、宏观与利率(社融/PMI/中债收益率曲线/回购定盘利率/LPR/全球宏观日历)、指数成分/权重/估值/交易日历、期货与大宗商品(五家期货交易所日行情/商品与股指期权/持仓排名/期货日K含大商所/实时期货/A50/上海金)、事件驱动(业绩预告/机构调研/增减持/回购/股权质押/新股申购)、可转债等真实数据。十五层·87端点(含5备胎)·34个来源·内嵌全部可运行代码，自包含零外部文件；优先用腾讯/交易所官方等不封IP源，东财接口已内置限流防封，主源被封可查「备用源速查」降级。仅在需要调用数据接口取数时使用：A股概念解释、投资观点讨论、策略问答等无需取数的话题不要加载本skill。
 origin: custom
-version: 3.10.4
+version: 3.10.5
 ---
 
 > 📦 项目主页：https://github.com/simonlin1212/a-stock-data — 更新、反馈、支持作者
 > 
 > 作者：Simon 林 · X [@linsizhen](https://x.com/linsizhen) · 邮箱：simonlin0423@gmail.com
 
-# A股全栈数据工具包 V3.10.4
+# A股全栈数据工具包 V3.10.5
 
 十五层数据架构，87 个能力端点（82 主端点 + 5 备胎）、34 个来源。V3.10 新增的 2 个入口于 2026-09-22 实测，V3.9 新增的 25 个入口于 2026-09-20 实测；旧端点的验证日期见各章节。覆盖主板/创业板/科创板/ST，北交所覆盖依端点而异；已有备胎的数据可按「备用源速查」降级。
+
+> **V3.10.5（逐笔不再重发、缺笔，2026-11-28 · #66）：** 入口数、来源数不变。§1.4 `tencent_ticks()` 换用腾讯成交明细接口 `getMingxiV2`：
+> 腾讯后台的当日明细不止一份、分笔略有不同，原来 70 笔一页的接口各页混着取，页与页之间会重发几笔、又缺几笔；
+> 现在每批只在整秒分界处按内容和上一批接上（分界那一秒整秒比对），`seq` 改为本次从 0 起重新编的号（腾讯那一份本身缺的号照样空着；两次调用笔数可能差几笔），
+> 明细的交易日与行情快照对不上时报错。§11.6 `macro_calendar()` 收下见闻没评级（importance 0）的条目，
+> `min_importance` 可传 0；默认仍是 1，筛掉没评级的条目。
 
 > **V3.10.4（基金复权修复，2026-11-04 · #64）：** 入口数、来源数不变，个股的返回值不变。§1.6 `sina_adjust_factor()` / `apply_adjust()`：
 > 基金（ETF / LOF）原来只读新浪的 `f`（基金恒为 1），复权等于没做；现在补读 `s`（累计份额折算比例）和 `u`（累计每份分红），
@@ -1519,8 +1525,9 @@ print(len(snap), snap[snap.code == "600519"][["close", "volume", "amount"]])
 
 ### 1.4 腾讯逐笔成交 — 当日分笔明细（V3.10.0 新增 · 替代 §1.7 mootdx `transaction`）
 
-§1.7 mootdx `transaction()` 2026-09 起返回空（#52）后的逐笔来源：腾讯行情页「成交明细」接口，一页 70 笔，逐页翻到空页为止，
-全天 60–70 页、约 20–30 秒（复用连接；连接失败、等响应超时、429 / 5xx 自动重试）。先执行 Prerequisites 的 V3.9.0 共用 helper。
+§1.7 mootdx `transaction()` 2026-09 起返回空（#52）后的逐笔来源：腾讯行情的成交明细接口（`web.ifzq.gtimg.cn` 的 `getMingxiV2`），
+一次最多 100 笔，按序号从最新一笔往前翻到第 0 笔，全天约 60 次请求、10–20 秒（复用连接；连接失败、等响应超时、429 / 5xx 自动重试）。
+先执行 Prerequisites 的 V3.9.0 共用 helper。
 
 - **只有最近一个交易日**，没有历史；覆盖沪深个股（含创业板、科创板）与 ETF。北交所、指数没有，直接抛 `ValueError`。
 - 是约 3 秒一笔的**分笔**（同一时刻撮合的多笔合并成一笔），不是交易所 Level-2 逐笔委托 / 逐笔成交。
@@ -1528,27 +1535,39 @@ print(len(snap), snap[snap.code == "600519"][["close", "volume", "amount"]])
 - `volume` 单位「手」（科创板也是手，和 §1.2 K 线不同：科创板按股成交、这里每笔取整成手，全天累加与真实股数有误差，成交越清淡越大：09-30 实测 688981 +0.013%、688001 −0.052%，成交清淡的 688184 +0.20%、688459 −0.16%）、`amount` 单位元；`side`：B = 主动买、S = 主动卖、M = 中性（集合竞价、盘后定价多为 M）。
 - 收盘后 15:05–15:30 的盘后定价（固定价格）成交也在结果里（`time` 晚于 15:00:59 的行）；实测沪深主板、创业板、科创板、ETF 都有，
   不计入腾讯行情的当日成交额。
-- **完整性核对：** 收盘后调用时，连续竞价段（≤ 15:00:59）的成交额合计要与腾讯行情快照的当日成交额相符，差超过 0.1% + 1000 元抛 `RuntimeError`
-  （2026-09-22 实测 000001 / 600519 / 300750 / 688981 / 159915 / 000002 / 603286 相差 0–285 元）。
-  盘中调用拿到的是截至取数时刻的逐笔，成交额还在变，不做这项核对，也不保证完整（翻页途中遇到空页就当作结束）。
-- 腾讯偶尔缓存了盘后某一页的旧版本，会缺几笔盘后成交（实测 300750 缺 6 笔、159915 缺 7 笔，都在 15:14 以后）。
-  连续竞价段缺号直接抛 `RuntimeError`，稍后重试；盘后段中间缺的序号记在 `frame.attrs["missing_seq"]`，末尾缺的从序号上看不出来。
+- **腾讯后台有不止一份明细（V3.10.5，#66）：** 同一时刻的成交，有的副本记成一笔、有的拆成两笔，所以各份的笔数和序号差几笔，
+  每次请求落到哪一份不固定。2026-11-27 实测 000001 两份分别是 4740 笔和 4744 笔（09:30:12 那笔 1976 手，另一份拆成 09:30:09 的 1015 手和 09:30:12 的 961 手），
+  成交额合计都与行情快照相符。V3.10.4 以前用的 70 笔一页接口（`stock.gtimg.cn`）各页可能来自不同副本，页与页之间会重发几笔、又缺几笔：
+  11-27 实测 000001 有 20 页各重发 4 笔、同时缺 4 笔，去掉重发后连续竞价段仍比快照少 3%。
+  现在从最新一笔往前翻，只在**整秒分界**处接：接头区是已取到的第一个整秒分界起至少 5 笔、按整秒截断（分界那一秒整秒都在里面），新一批里同一段按内容（时间、价、涨跌、量、额、方向）逐笔一样、而且后面还有更晚一秒的成交才接上，
+  分界之前整段用新一批那一份（同一秒里有几笔时，各份的次序、分法可能不同，不在一秒中间接）；每批的编号上限 = 接头区后面那一笔在最近一批里的编号再加 20。腾讯几份明细只把一笔拆到相邻两个时刻，分界那一秒两份一样就不会重算或漏算。
+  接不上、或落到的那一份没有更早的明细，就重取（最多 5 次，仍不行抛 `RuntimeError`）。
+  所以 **`seq` 是本次从 0 起重新编的号**（腾讯那一份本身缺的号照样空着），不是腾讯某一份的原始编号；两次调用的笔数可能差几笔。
+- **完整性核对：** 收盘后调用时，连续竞价段（≤ 15:00:59）的成交额合计要与腾讯行情快照的当日成交额相符，差超过「笔数 + 1」元（成交额很小时用 0.1% + 1000 元，取小的）抛 `RuntimeError`
+  （2026-11-27 实测 34 只：深市 ETF 每笔金额取整，差约每笔 0.03–0.07 元，如 159915 差 239 元；其余差 0–3 元。差额小于容差的缺笔看不出）。
+  盘中调用拿到的是截至取数时刻的逐笔，成交额还在变，不做这项核对，也不保证完整。
+- 一批里序号跳号（腾讯那一份明细本身缺笔）：连续竞价段直接抛 `RuntimeError`，稍后重试；盘后段跳过的序号（按本次的编号）记在
+  `frame.attrs["missing_seq"]`，末尾缺的从序号上看不出来。
 - **`frame.attrs["complete"]`**：15:31 以后调用（看取数前那次快照的时刻），再用快照的盘后成交额（下标 58 的字段，万元）核对 15:00:59 以后的各笔，
   差不超过「笔数 + 1」元算对上（每笔金额取整到元）。
   `True` = 序号连续，连续竞价段和盘后定价的金额都对上；`False` = 盘后定价有缺笔（中间缺号，或末尾缺的金额超出容差），稍后重试；
   `None` = 没有缺号，但还在盘中、不到 15:31，或快照没有这个字段，没法核对。
   末尾缺的笔金额小时看不出来：低价 ETF 一笔 1–2 手只有几十元，落在容差里仍是 `True`（09-30 的 512170 盘后 46 笔、容差 47 元，缺一笔 1 手 35 元判不出）。
-  2026-10-05 实测 10 只（沪深主板、创业板、科创板、ETF）09-30 的盘后各笔合计与该字段差 0–3 元。
-- 开盘前（9:25 撮合前）调用可能拿不到上一交易日的逐笔。
+  2026-11-27 实测上面 6 只的盘后各笔合计与该字段差 0–5 元。
+- 开盘前（9:25 撮合前）调用可能拿不到上一交易日的逐笔；明细自带的交易日与行情快照不一致时抛 `RuntimeError`。
 
 <!-- v310-tencent-ticks:start -->
 ```python
 import re
 import time
 
-TENCENT_TICK_URL = "https://stock.gtimg.cn/data/index.php"
+TENCENT_TICK_URL = "https://web.ifzq.gtimg.cn/appstock/app/dealinfo/getMingxiV2"
 TENCENT_QT_URL = "https://qt.gtimg.cn/q="
-_TICK_MAX_PAGES = 300            # 一页 70 笔；2026-09-22 实测最活跃的票全天约 4800 笔 / 69 页
+_TICK_BATCH = 100                # 一次最多给 100 笔（limit 填再大也是 100）
+_TICK_OVERLAP = 20               # 每批的编号上限 = 接头区后面那一笔的编号再加 20（几份明细的编号实测差 3–8 笔）
+_TICK_ANCHOR = 5                 # 接头区：已取到的第一个整秒分界起至少 5 笔、按整秒截断，逐笔按序号以外的字段在新一批里比
+_TICK_RETRIES = 5                # 新一批接不上（落到另一份明细、这一段几份分笔不同，或那一份前面缺了）时重取几次
+_TICK_MAX_CALLS = 400            # 11-27 的明细实测最活跃的票全天约 4900 笔，一批新增约 75 笔，实测 6 只是 60–70 次
 _TICK_SESSION_END = "15:00:59"   # 连续竞价 + 收盘集合竞价到此为止（科创板收盘那笔在 15:00:02），之后是盘后定价
 
 
@@ -1573,38 +1592,137 @@ def _tencent_qt_snapshot(symbol):
     return _v39_src_date(fields[30][:8]), fields[30][8:], _v39_req_num(parts[2], "成交额"), after_hours
 
 
-def _tencent_tick_page(symbol, page):
-    """第 page 页逐笔（0 起）→ 记录列表；翻过最后一页时腾讯返回空内容，返回 None。"""
-    response = _v39_http(TENCENT_TICK_URL, params={"appn": "detail", "action": "data", "c": symbol, "p": page},
-                         timeout=(5, 15), session=V39_RETRY_SESSION)
-    text = response.content.decode("gbk", "replace").strip()
-    if not text:
-        return None
-    match = re.fullmatch(rf'v_detail_data_{symbol}=\[(\d+),"([^"]*)"\];?', text)
-    if not match or int(match.group(1)) != page:
-        raise RuntimeError(f"腾讯逐笔 {symbol} 第 {page} 页不是预期格式: {text[:80]!r}")
-    if not match.group(2):
-        return None
+def _tencent_tick_batch(symbol, cursor):
+    """序号不超过 cursor 的最近 100 笔（cursor 为 None 取最新的 100 笔）→ (交易日 'YYYY-MM-DD' 或 None, 记录列表，按时间先后)。
+    序号是这一批所在那份明细的编号；一批里序号必须递增、时间不倒退，跳号照实带出，由调用方处理。"""
+    params = {"code": symbol, "limit": _TICK_BATCH, "direction": 1}
+    if cursor is not None:
+        params["id"] = cursor
+    payload = _v39_json(_v39_http(TENCENT_TICK_URL, params=params, timeout=(5, 15), session=V39_RETRY_SESSION))
+    if not isinstance(payload, dict) or type(payload.get("code")) is not int or payload["code"] != 0 \
+            or not isinstance(payload.get("data"), dict):     # False == 0，只认整数 0
+        raise RuntimeError(f"腾讯逐笔 {symbol} 返回错误或不是预期格式: {str(payload)[:120]}")
+    data = payload["data"]
+    items = data.get("data")
+    if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+        raise RuntimeError(f"腾讯逐笔 {symbol} 的 data.data 不是字符串列表，格式可能已变: {str(payload)[:120]}")
     records = []
     try:
-        for item in match.group(2).split("|"):
+        for item in reversed(items):        # 接口按序号从大到小给
             seq, clock, price, change, volume, amount, side = item.split("/")
-            if not re.fullmatch(r"\d\d:\d\d:\d\d", clock) or side not in ("B", "S", "M"):
+            if not re.fullmatch(r"[0-9]+", seq) or not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]", clock) \
+                    or side not in ("B", "S", "M"):
                 raise ValueError(item)
             records.append({"seq": int(seq), "time": clock, "price": _v39_req_num(price, "price"),
                             "change": _v39_req_num(change, "change"), "volume": _v39_req_num(volume, "volume"),
                             "amount": _v39_req_num(amount, "amount"), "side": side})
     except ValueError as exc:      # 字段数不对 / 序号不是整数 / 方向认不出：源格式变了，不是参数错
-        raise RuntimeError(f"腾讯逐笔 {symbol} 第 {page} 页记录格式改变: {exc}") from exc
-    return records
+        raise RuntimeError(f"腾讯逐笔 {symbol} 记录格式改变: {exc}") from exc
+    for a, b in zip(records, records[1:]):
+        if b["seq"] <= a["seq"] or b["time"] < a["time"]:
+            raise RuntimeError(f"腾讯逐笔 {symbol} 一批里序号或时间倒退（{a['seq']} {a['time']} → {b['seq']} {b['time']}），结果不可信")
+    if cursor is not None and records and records[-1]["seq"] > cursor:
+        raise RuntimeError(f"腾讯逐笔 {symbol} 要序号不超过 {cursor} 的明细，却给了 {records[-1]['seq']}，接口可能已变")
+    return (_v39_src_date(data.get("date")) if records else None), records
+
+
+def _tick_key(record):
+    return (record["time"], record["price"], record["change"], record["volume"], record["amount"], record["side"])
+
+
+def _tick_boundary(rows):
+    """rows 里第一个整秒分界 k：rows[k] 是它那一秒的第一笔（前一笔早一秒以上）。全在同一秒里返回 None。"""
+    return next((k for k in range(1, len(rows)) if rows[k]["time"] > rows[k - 1]["time"]), None)
+
+
+def _tick_anchor_end(rows, k):
+    """接头区 rows[k:e] 的结尾 e：从整秒分界 k 起至少 _TICK_ANCHOR 笔，再延到下一个整秒分界（rows[e] 比 rows[e-1] 晚一秒以上）。
+    rows 里凑不出（k 之后的笔数不够，或都挤在一两秒里）返回 None。"""
+    return next((e for e in range(k + _TICK_ANCHOR, len(rows)) if rows[e]["time"] > rows[e - 1]["time"]), None)
+
+
+def _tick_junction(rows, batch):
+    """更早的一批 batch 怎么接到 rows 前面 → (k, j, n)：拼出来是 batch[:j + n] + rows[k + n:]；接不上返回 None，由调用方重取。
+    只在整秒分界处接：rows[k]、batch[j] 都是各自那一秒的第一笔。接头区是从这一秒起的几个整秒、至少 _TICK_ANCHOR 笔，
+    两份在接头区里按序号以外的字段逐笔一模一样，而且 batch 在接头区后面还有更晚一秒的成交（接头区最后一秒在两份里都是完整的）。
+    腾讯几份明细会把一笔成交拆到相邻两个时刻（#66 实测 09:30:12 那笔，另一份拆成 09:30:09 和 09:30:12 两笔），同一秒里几笔的次序也未必一样；
+    分界那一秒在两份里完整相同，就没有哪笔成交被两份分到这个分界的两边，分界之前的成交合计两份一样。
+    rows 在 k 之前那几笔（和 rows[0] 同一秒）换成 batch 那一份的，接头区也用 batch 那一份，下一批的编号上限就只按 batch 这一份的序号算。
+    batch 里第一笔不早于这一秒的位置只有一个，不会接错地方。"""
+    k = _tick_boundary(rows)
+    e = _tick_anchor_end(rows, k) if k is not None else None
+    if e is None:
+        return None
+    n = e - k
+    j = next((i for i, r in enumerate(batch) if r["time"] >= rows[k]["time"]), None)
+    if not j or len(batch) <= j + n or batch[j + n]["time"] <= rows[e - 1]["time"]:
+        return None
+    if [_tick_key(r) for r in batch[j:j + n]] != [_tick_key(r) for r in rows[k:e]]:
+        return None
+    return k, j, n
+
+
+def _tencent_tick_day(symbol):
+    """从最新一笔往前翻到第 0 笔 → (明细自带的交易日 或 None, 记录列表)。每条记录的 seq 换成本次从 0 起的编号，
+    另加 _gap：与上一笔之间跳过的编号个数（那一份明细本身缺笔），由调用方按连续竞价 / 盘后分别处理。"""
+    day, rows = _tencent_tick_batch(symbol, None)
+    for prev, r in zip(rows, rows[1:]):
+        r["_step"] = r["seq"] - prev["seq"]
+    calls = 1
+    # rows[:edge] 的 seq 都是最近一批的编号；rows[edge] 起是更早拿到的那一批，edge_seq 是最近一批里同一位置那一笔的编号
+    edge, edge_seq = len(rows), None
+    while rows and rows[0]["seq"] > 0:      # rows[0]["seq"] 是它所在那一批的编号
+        k = _tick_boundary(rows)
+        e = _tick_anchor_end(rows, k) if k is not None else None
+        if e is None:
+            raise RuntimeError(f"腾讯逐笔 {symbol} 最早一笔（{rows[0]['time']}）的序号是 {rows[0]['seq']}、不是 0，"
+                               f"后面几笔凑不出 {_TICK_ANCHOR} 笔以上、按整秒截断的接头区，没法往前接")
+        # 新一批要盖住接头区和后面那一笔：按最近一批的编号往后多要 _TICK_OVERLAP 笔（中间跳号也够得着）
+        cursor = (edge_seq if e == edge else rows[e]["seq"]) + _TICK_OVERLAP
+        saw_earlier = False
+        for attempt in range(_TICK_RETRIES + 1):
+            if calls >= _TICK_MAX_CALLS:
+                raise RuntimeError(f"腾讯逐笔 {symbol} 请求了 {_TICK_MAX_CALLS} 次仍未取完，格式可能已变")
+            time.sleep(0.1 if attempt == 0 else 0.5)
+            batch_day, batch = _tencent_tick_batch(symbol, cursor)
+            calls += 1
+            if batch and batch_day != day:
+                raise RuntimeError(f"腾讯逐笔 {symbol} 取数期间交易日从 {day} 变成 {batch_day}，请重试")
+            # 落到的那一份没有比 rows[0] 更早的成交（那一份前面缺了），换一份可能有：也算接不上，重取。
+            # 只有一种例外：新一批从第 0 笔起、第 0 笔和 rows[0] 同一秒（开头那一秒有几笔），拼完就到头了
+            earlier = bool(batch) and (batch[0]["time"] < rows[0]["time"]
+                                       or (batch[0]["seq"] == 0 and batch[0]["time"] == rows[0]["time"]))
+            saw_earlier = saw_earlier or earlier
+            junction = _tick_junction(rows, batch) if earlier else None
+            if junction:
+                break
+        else:
+            if not saw_earlier:
+                raise RuntimeError(f"腾讯逐笔 {symbol} 最早一笔（{rows[0]['time']}）的序号是 {rows[0]['seq']}、不是 0，"
+                                   f"重取 {_TICK_RETRIES} 次也没有更早的明细，前面缺了，稍后重试")
+            raise RuntimeError(f"腾讯逐笔 {symbol} 在 {rows[0]['time']} 之前接不上（重取 {_TICK_RETRIES} 次，"
+                               "腾讯几份明细这一段分笔不同），稍后重试")
+        k, j, n = junction
+        newer = batch[:j + n]          # 接头区之前整段 + 接头区，都用新一批那一份
+        for prev, r in zip(newer, newer[1:]):
+            r["_step"] = r["seq"] - prev["seq"]
+        # rows[k + n] 的 _step 是它那一份里与接头区最后一笔的编号差，接头区内容两份一样，照用
+        edge, edge_seq = j + n, batch[j + n]["seq"]
+        rows = newer + rows[k + n:]
+    for i, r in enumerate(rows):
+        step = r.pop("_step", 1)
+        r["_gap"] = step - 1
+        r["seq"] = rows[i - 1]["seq"] + step if i else 0
+    return day, rows
 
 
 @_v39_contract
 def tencent_ticks(code):
     """腾讯逐笔成交（分笔）— 最近一个交易日的全部成交明细，沪深个股与 ETF。
 
-    一行一笔：date / code / time / seq（腾讯序号）/ price / change（较上一笔）/ volume（手）/ amount（元）/
+    一行一笔：date / code / time / seq（本次从 0 起的序号）/ price / change（较上一笔）/ volume（手）/ amount（元）/
     side（B 主动买 · S 主动卖 · M 中性）。约 3 秒一笔的分笔，不是 Level-2 逐笔。
+    腾讯后台有几份明细、分笔略有不同，在整秒分界处按内容接头拼成一份，所以两次调用的笔数可能差几笔（#66）。
     北交所、指数、代码不存在、当日没有成交抛 ValueError。收盘后调用会用行情快照的当日成交额核对连续竞价段，
     对不上抛 RuntimeError；盘后定价段腾讯偶尔缺几笔：中间缺的序号在 frame.attrs["missing_seq"]，
     15:31 以后再用快照的盘后成交额核对，结果在 frame.attrs["complete"]（True 对上 / False 有缺 / None 没法核对；
@@ -1619,35 +1737,35 @@ def tencent_ticks(code):
     day, clock, amount_before, after_hours_before = _tencent_qt_snapshot(symbol)
     if amount_before == 0:
         raise ValueError(f"{symbol} 在 {day} 没有成交（停牌、尚未开盘或集合竞价未撮合）")
-    rows, missing = [], []
-    for page in range(_TICK_MAX_PAGES):
-        records = _tencent_tick_page(symbol, page)
-        if records is None:
-            break
-        for r in records:
-            expected = rows[-1]["seq"] + 1 if rows else 0
-            if r["seq"] < expected or (rows and r["time"] < rows[-1]["time"]):
-                raise RuntimeError(f"腾讯逐笔 {symbol} 序号或时间倒退（第 {page} 页 {r['seq']} {r['time']}），结果不可信")
-            if r["seq"] > expected:
-                if r["time"] <= _TICK_SESSION_END:
-                    raise RuntimeError(f"腾讯逐笔 {symbol} 缺序号 {expected}–{r['seq'] - 1}（{r['time']} 之前，第 {page} 页），"
-                                       "腾讯该页缓存不完整，稍后重试")
-                missing.extend(range(expected, r["seq"]))
-            rows.append(r)
-        time.sleep(0.1)
-    else:
-        raise RuntimeError(f"腾讯逐笔 {symbol} 翻到第 {_TICK_MAX_PAGES} 页仍未结束，格式可能已变")
+    tick_day, rows = _tencent_tick_day(symbol)
     if not rows:
         if clock < "092500":
             raise ValueError(f"{symbol} 集合竞价尚未撮合（{clock}），还没有逐笔")
         raise RuntimeError(f"{symbol} 在 {day} 成交 {amount_before:.0f} 元，腾讯逐笔却为空："
                            "开盘前腾讯可能已清空上一交易日的明细，否则是接口变了")
+    if tick_day != day:
+        raise RuntimeError(f"腾讯逐笔 {symbol} 的交易日是 {tick_day}，行情快照是 {day}，稍后重试")
+    missing = []
+    for prev, r in zip(rows, rows[1:]):
+        if r["time"] < prev["time"]:
+            raise RuntimeError(f"腾讯逐笔 {symbol} 接头处时间倒退（{prev['time']} → {r['time']}），结果不可信")
+        if r["_gap"]:
+            if r["time"] <= _TICK_SESSION_END:
+                raise RuntimeError(f"腾讯逐笔 {symbol} 缺序号 {prev['seq'] + 1}–{r['seq'] - 1}（{r['time']} 之前），"
+                                   "腾讯明细不完整，稍后重试")
+            missing.extend(range(prev["seq"] + 1, r["seq"]))
+    for r in rows:
+        del r["_gap"]
     day_after, clock_after, amount_after, after_hours_after = _tencent_qt_snapshot(symbol)
     if day_after != day:
         raise RuntimeError(f"取数期间交易日从 {day} 变成 {day_after}，请重试")
-    session = sum(r["amount"] for r in rows if r["time"] <= _TICK_SESSION_END)
-    # 两次快照成交额相同说明取数期间没有新成交（收盘后 / 午休 / 停牌），此时连续竞价段逐笔合计应与当日成交额相符
-    if amount_after == amount_before and abs(session - amount_before) > amount_before * 0.001 + 1000:
+    session_amounts = [r["amount"] for r in rows if r["time"] <= _TICK_SESSION_END]
+    session = sum(session_amounts)
+    # 两次快照成交额相同说明取数期间没有新成交（收盘后 / 午休 / 停牌），此时连续竞价段逐笔合计应与当日成交额相符。
+    # 每笔金额取整到元，差不超过笔数 + 1 元（11-27 实测 34 只：深市 ETF 每笔差 0.03–0.07 元，其余全天差 0–3 元）；
+    # 成交额很小时用原来的 0.1% + 1000 元，取小的那个。接头哪里多算、少算一两笔，金额一般远超这个容差，会在这里报出来
+    tolerance = min(len(session_amounts) + 1, amount_before * 0.001 + 1000)
+    if amount_after == amount_before and abs(session - amount_before) > tolerance:
         raise RuntimeError(f"腾讯逐笔 {symbol} 连续竞价段成交额 {session:.0f} 元，与行情快照 {amount_before:.0f} 元对不上，"
                            "逐笔可能不全")
     # 盘后定价 15:30 结束（深市最后一笔可能正好在 15:30:00）。取数前的快照已在 15:31 以后、两次快照一致时，
@@ -1660,7 +1778,7 @@ def tencent_ticks(code):
     elif (amount_after == amount_before and after_hours_before is not None
           and after_hours_after == after_hours_before and clock >= "153100"):
         complete = abs(sum(after_hours) - after_hours_before) <= len(after_hours) + 1
-    frame = _v39_frame(rows, "tencent", f"{TENCENT_TICK_URL}?appn=detail&action=data&c={symbol}",
+    frame = _v39_frame(rows, "tencent", f"{TENCENT_TICK_URL}?code={symbol}",
                        ["time", "seq", "price", "change", "volume", "amount", "side"])
     frame.insert(0, "date", day)
     frame.insert(1, "code", symbol)
@@ -5526,7 +5644,7 @@ def lpr_history():
 ### 11.6 全球宏观日历（华尔街见闻）（V3.9.0 新增）
 
 经济数据的公布值 / 预期 / 前值 + 重要事件（央行议息等）。区间含两端最多 92 天，接口单次只允许一周，本函数按 7 天切片。
-`importance` 1–4，数字越大越重要（实测 4 = 工业增加值、社零这类头条数据）；`kind`：`data` 经济数据 / `event` 事件。
+`importance` 1–4，数字越大越重要（实测 4 = 工业增加值、社零这类头条数据）；0 = 见闻没评级（V3.10.5，#66：2026-11 实测 731 条里有 2 条，都是公司财报会、新品发布会这类事件），默认 `min_importance=1` 不含它们，要看就传 0；`kind`：`data` 经济数据 / `event` 事件。
 已开始的整周返回 0 条说明接口异常，抛 `RuntimeError`；单日、周末或三周以后的日期可能确实没有条目，整个区间为空时抛 `ValueError`。
 
 <!-- v39-macro-calendar:start -->
@@ -5548,18 +5666,19 @@ def macro_calendar(start, end=None, country=None, min_importance=1):
 
     start/end: 'YYYY-MM-DD'（北京时间，含两端）；end 默认 start 后 6 天；区间含两端最多 92 天。
     接口单次只允许一周，本函数按 7 天切片。country 例: '中国' / '美国'；
-    importance 1–4，数字越大越重要（实测 4 = 工业增加值、社零这类头条数据），min_importance 按它过滤。
+    importance 1–4，数字越大越重要（实测 4 = 工业增加值、社零这类头条数据），0 = 没评级（少数公司事件）；
+    min_importance 按它过滤，默认 1 不含没评级的，传 0 全要。
     kind: data=经济数据，event=事件。
     满 7 天且已开始的窗口 0 条抛 RuntimeError（实测过去任一周都有 150 条以上）；
     单日、周末或三周以后的日期可能确实为空（2026-09-19 周六 0 条），整个区间都没有条目时抛 ValueError；
-    min_importance 只收 1–4，区间有条目但按 country / min_importance 筛完为空也抛 ValueError（不返回空表）。
+    min_importance 只收 0–4，区间有条目但按 country / min_importance 筛完为空也抛 ValueError（不返回空表）。
     """
     first = datetime.strptime(_v39_date(start), "%Y-%m-%d").date()
     last = datetime.strptime(_v39_date(end), "%Y-%m-%d").date() if end else first + timedelta(days=6)
     if first > last or (last - first).days > 91:
         raise ValueError("区间需满足 start ≤ end 且含两端不超过 92 天")
-    if isinstance(min_importance, bool) or str(min_importance) not in ("1", "2", "3", "4"):
-        raise ValueError("min_importance 只能是 1–4（数字越大越重要）")
+    if isinstance(min_importance, bool) or str(min_importance) not in ("0", "1", "2", "3", "4"):
+        raise ValueError("min_importance 只能是 0–4（数字越大越重要，0 = 连没评级的也要）")
     rows, cursor, url = {}, first, WSCN_MACRO_URL
     today = datetime.now(_CN_TZ).date()
     while cursor <= last:
@@ -5591,9 +5710,9 @@ def macro_calendar(start, end=None, country=None, min_importance=1):
                 raise RuntimeError(f"华尔街见闻 请求 {cursor}~{stop} 却返回了 {when:%Y-%m-%d} 的条目，结果不可信")
             # 各段互不重叠，2026-09-20 实测 31 周 5976 条没有重复 id；重复了按 id 存会静默丢掉一条
             level = item.get("importance")
-            if isinstance(level, bool) or not isinstance(level, int) or level not in (1, 2, 3, 4):
+            if isinstance(level, bool) or not isinstance(level, int) or level not in (0, 1, 2, 3, 4):
                 # 不校验的话 importance=True/99 会照常出表，"2" 还会让下面的筛选漏出原生 TypeError
-                raise RuntimeError(f"华尔街见闻宏观日历 importance 超出 1–4: {level!r}")
+                raise RuntimeError(f"华尔街见闻宏观日历 importance 超出 0–4: {level!r}")
             if item["id"] in rows:
                 raise RuntimeError(f"华尔街见闻宏观日历 id {item['id']!r} 出现两次，结果不可信")
             rows[item["id"]] = {

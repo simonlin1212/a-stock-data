@@ -392,11 +392,11 @@ class MacroCalendarTests(unittest.TestCase):
             row = ns["macro_calendar"]("2026-09-14", "2026-09-14").iloc[0]
         self.assertEqual((row.actual, row.forecast, row.previous, row.revised), (0, None, "0", None))
 
-    def test_source_importance_must_be_one_to_four(self):
-        """来源给 True / 99 会照常出表，给 "2" 还会让筛选漏出原生 TypeError。"""
+    def test_source_importance_must_be_zero_to_four(self):
+        """来源给 True / 99 会照常出表，给 "2" 还会让筛选漏出原生 TypeError。0 是见闻没评级（#66），照收。"""
         ns = load_shipped_code()
         item = {"id": 1, "public_date": 1789358400, "country": "美国", "title": "样本", "importance": 2}
-        for bad in (True, 99, 0, "2", None, 2.0):
+        for bad in (True, 99, -1, 5, "2", "0", None, 2.0, 0.0):
             http = MagicMock(return_value=Response(text="x", payload={
                 "code": 20000, "data": {"items": [dict(item, importance=bad)]}}))
             with self.subTest(importance=bad), patch.dict(ns, {"_v39_http": http}), \
@@ -409,7 +409,7 @@ class MacroCalendarTests(unittest.TestCase):
         item = {"id": 1, "public_date": 1789358400, "country": "美国", "title": "样本", "importance": 2}
         http = MagicMock(return_value=Response(text="x", payload={"code": 20000, "data": {"items": [item]}}))
         with patch.dict(ns, {"_v39_http": MagicMock(side_effect=AssertionError("network"))}):
-            for bad in (0, 5, True, "高", 2.5):
+            for bad in (-1, 5, True, False, "高", 2.5, None):
                 with self.subTest(min_importance=bad), self.assertRaises(ValueError):
                     ns["macro_calendar"]("2026-09-14", "2026-09-14", min_importance=bad)
         with patch.dict(ns, {"_v39_http": http}):
@@ -417,6 +417,24 @@ class MacroCalendarTests(unittest.TestCase):
             for kwargs in ({"min_importance": 3}, {"country": "美"}):
                 with self.subTest(**kwargs), self.assertRaises(ValueError):
                     ns["macro_calendar"]("2026-09-14", "2026-09-14", **kwargs)
+
+    def test_unrated_items_are_kept_but_filtered_by_default(self):
+        """#66：见闻有少数条目 importance 是 0（2026-11 实测 731 条里 2 条，都是公司财报会、发布会），
+        以前整段报 RuntimeError；现在照收，默认 min_importance=1 不含它们，传 0 才要。"""
+        ns = load_shipped_code()
+        rated = {"id": 1, "public_date": 1789358400, "country": "美国", "title": "样本", "calendar_type": "FD",
+                 "importance": 2}
+        unrated = dict(rated, id=2, public_date=1789362000, title="某公司财报与电话会", calendar_type="FE", importance=0)
+        http = MagicMock(return_value=Response(text="x", payload={"code": 20000, "data": {"items": [rated, unrated]}}))
+        with patch.dict(ns, {"_v39_http": http}):
+            self.assertEqual(ns["macro_calendar"]("2026-09-14", "2026-09-14").title.tolist(), ["样本"])
+            for level in (0, "0"):
+                with self.subTest(min_importance=level):
+                    out = ns["macro_calendar"]("2026-09-14", "2026-09-14", min_importance=level)
+                    self.assertEqual((out.importance.tolist(), out.kind.tolist()), ([2, 0], ["data", "event"]))
+        only_unrated = MagicMock(return_value=Response(text="x", payload={"code": 20000, "data": {"items": [unrated]}}))
+        with patch.dict(ns, {"_v39_http": only_unrated}), self.assertRaises(ValueError):
+            ns["macro_calendar"]("2026-09-14", "2026-09-14")     # 只有没评级的：默认门槛筛完是空，照旧报 ValueError
 
     def calendar(self, pages, start, end):
         ns = load_shipped_code()
