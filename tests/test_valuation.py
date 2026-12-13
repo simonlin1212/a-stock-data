@@ -71,6 +71,16 @@ class ValuationTests(unittest.TestCase):
             with self.subTest(current_eps=current_eps):
                 self.assertIsNone(self.valuation(500, current_eps=current_eps)["digest_years"])
 
+    def test_negative_current_eps_does_not_produce_growth_or_peg(self):
+        for next_eps in (-10, -5, 5):
+            with self.subTest(next_eps=next_eps):
+                result = self.valuation(500, current_eps=-5, next_eps=next_eps)
+                self.assertEqual(result["eps_cur"], -5)
+                self.assertEqual(result["eps_next"], next_eps)
+                for key in ("pe_fwd", "cagr_pct", "peg", "digest_years"):
+                    self.assertIsNone(result[key])
+                json.dumps(result, allow_nan=False)
+
     def test_empty_forecast_is_unknown(self):
         result = self.valuation(500, empty=True)
         self.assertIsNone(result["pe_fwd"])
