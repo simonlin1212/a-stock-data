@@ -665,6 +665,11 @@ class TdxPackageTests(unittest.TestCase):
                 self.fetch(Response(content=content))
 
 
+def tx_bar(day, open_, close, high, low, volume):
+    """腾讯新接口的一行：日期 开 收 高 低 量 {} 换手率% 成交额(万元) ''"""
+    return [day, open_, close, high, low, volume, {}, "0.50", "1.10", ""]
+
+
 class TencentKlineTests(unittest.TestCase):
     def setUp(self):
         self.ns = load_shipped_code()
@@ -674,7 +679,7 @@ class TencentKlineTests(unittest.TestCase):
         return Response(text="x", payload={"code": 0, "data": {"sh600519": {"qfqday": rows}}})
 
     def test_empty_response_fails_over_to_next_host(self):
-        http = MagicMock(side_effect=[Response(text=""), self.kline([["2026-09-18", "10", "11", "12", "9", "100"]])])
+        http = MagicMock(side_effect=[Response(text=""), self.kline([tx_bar("2026-09-18", "10", "11", "12", "9", "100")])])
         with patch.dict(self.ns, {"_v39_http": http}):
             out = self.ns["tencent_kline"]("600519", count=1)
         self.assertEqual(out.close.tolist(), [11.0])
@@ -682,11 +687,94 @@ class TencentKlineTests(unittest.TestCase):
         self.assertTrue(hosts[0].startswith(self.ns["TENCENT_KLINE_HOSTS"][0]))
         self.assertTrue(hosts[1].startswith(self.ns["TENCENT_KLINE_HOSTS"][1]))
         self.assertIn(self.ns["TENCENT_KLINE_HOSTS"][0], self.ns["_tencent_host_down_until"])
-        self.assertEqual(set(out.source_url), {self.ns["TENCENT_KLINE_HOSTS"][1] + "/appstock/app/fqkline/get"})
+        self.assertEqual(set(out.source_url), {self.ns["TENCENT_KLINE_HOSTS"][1] + "/appstock/app/newfqkline/get"})
+
+    def test_uses_new_endpoint_drops_rows_before_start_and_reads_amount(self):
+        """旧接口 fqkline/get 会把缓存的历史和当天实时价拼在一起，后复权最新一根是错的；新接口不理起始日，多给的要丢掉。"""
+        rows = [["2026-12-10", "411.50", "413.10", "418.00", "409.00", "300000.00", {}, "0.70", "620000.10", ""],
+                ["2026-12-11", "412.51", "415.00", "418.92", "410.30", "366000.00", {}, "0.85", "760000.00", ""],
+                ["2026-12-14", "412.51", "414.04", "418.92", "410.30", "366643.00", {}, "0.86", "762737.92", ""]]
+        http = MagicMock(return_value=Response(text="x", payload={"code": 0, "data": {"sz300750": {"hfqday": rows}}}))
+        for period, kwargs in (("day", {"start": "2026-12-11", "end": "2026-12-14"}), ("day", {"count": 3})):
+            with self.subTest(kwargs=kwargs), patch.dict(self.ns, {"_v39_http": http}):
+                out = self.ns["tencent_kline"]("300750", period=period, adjust="hfq", **kwargs)
+                self.assertEqual(out.date.tolist()[-2:], ["2026-12-11", "2026-12-14"])
+                self.assertEqual(len(out), 2 if "start" in kwargs else 3)
+                self.assertEqual(out.iloc[-1][["close", "amount", "turnover_rate_pct"]].tolist(), [414.04, 7627379200.0, 0.86])
+        self.assertTrue(all(call.args[0].endswith("/appstock/app/newfqkline/get") for call in http.call_args_list))
+
+    def test_segments_overlapping_before_their_start_are_merged_once(self):
+        """新接口每段都往前给足根数，会带回上一段的日子：不丢掉就会被当成「同一天出现两次」而报错。"""
+        days = [f"{y}-06-0{d}" for y in (2022, 2023, 2024, 2025, 2026) for d in (1, 2, 3)]
+
+        def http(url, params=None, **kwargs):
+            end = params["param"].split(",")[3]
+            return self.kline([tx_bar(d, "10", "11", "12", "9", "100") for d in days if d <= end])
+
+        with patch.dict(self.ns, {"_v39_http": MagicMock(side_effect=http)}) as _:
+            out = self.ns["tencent_kline"]("600519", start="2022-06-02", end="2026-06-03")
+            self.assertGreater(self.ns["_v39_http"].call_count, 1)
+        self.assertEqual(out.date.tolist(), days[1:])
+
+    def test_stale_or_short_segment_is_not_silently_dropped(self):
+        """后一段拿到旧页、前一段给少了，都要报错；真停牌（后一段最后一天 = 前一段最后一天）照常返回并记下区间。"""
+        days = ["2025-01-02", "2025-01-03", "2025-06-03", "2026-12-10"]
+
+        def run(pages):
+            http = MagicMock(side_effect=[self.kline([tx_bar(d, "10", "11", "12", "9", "100") for d in page]) for page in pages])
+            with patch.dict(self.ns, {"_v39_http": http}):
+                return self.ns["tencent_kline"]("600519", start="2025-01-02", end="2026-12-14")
+
+        self.assertEqual(run([days[:3], days]).date.tolist(), days)
+        for pages, message in (([days[:3], days[:2]], "比前一段还旧"), ([days[:2], days], "缺 2025-06-03")):
+            with self.subTest(message=message), self.assertRaisesRegex(RuntimeError, message):
+                run(pages)
+        for last_page in (days[:3], []):      # 末尾一段重放旧页、或干脆是空的：再取一次核对，确实没有才算停牌
+            halted = run([days[:3], last_page, days[:3]])
+            self.assertEqual(halted.date.tolist(), days[:3])
+            self.assertEqual([e for _, e in halted.attrs["windows_without_bars"]], ["2026-12-14"])
+            for check, message in ((days, "缺 2026-12-10"), ([], "核对也没取到")):
+                with self.subTest(last_page=last_page, message=message), self.assertRaisesRegex(RuntimeError, message):
+                    run([days[:3], last_page, check])
+
+    def test_dividend_record_without_the_adjusted_series_is_rejected(self):
+        """复权 key 缺了、行里却有除权记录：这一段是原始价，不能标成复权价。从未除权的标的照常用 day。"""
+        plain = tx_bar("2026-06-25", "10", "11", "12", "9", "100")
+        dividend = plain[:6] + [{"cqr": "2026-06-25", "FHcontent": "10派280.242元"}] + plain[7:]
+
+        def run(row, adjust):
+            http = MagicMock(return_value=Response(text="x", payload={"code": 0, "data": {"sh600519": {"day": [row]}}}))
+            with patch.dict(self.ns, {"_v39_http": http}):
+                return self.ns["tencent_kline"]("600519", adjust=adjust, count=1).close.tolist()
+
+        for adjust in ("qfq", "hfq"):
+            self.assertEqual(run(plain, adjust), [11.0])
+            with self.subTest(adjust=adjust), self.assertRaisesRegex(RuntimeError, "有除权记录"):
+                run(dividend, adjust)
+        self.assertEqual(run(dividend, ""), [11.0])
+
+    def test_weekly_window_before_listing_is_empty_not_a_format_change(self):
+        pages = [{"week": {"-1": {"9": "1"}}}, {"week": [tx_bar("2020-07-17", "10", "11", "12", "9", "100")]}]
+        http = MagicMock(side_effect=[Response(text="x", payload={"code": 0, "data": {"sh688981": page}}) for page in pages])
+        with patch.dict(self.ns, {"_v39_http": http}):
+            out = self.ns["tencent_kline"]("688981", period="week", adjust="", start="2005-01-01", end="2020-12-31")
+        self.assertEqual((out.date.tolist(), out.attrs["windows_without_bars"]), (["2020-07-17"], []))
+
+    def test_another_stock_in_the_response_moves_on_to_the_next_host(self):
+        other = Response(text="x", payload={"code": 0, "data": {"sz000001": {"qfqday": [tx_bar("2026-09-18", "1", "1", "1", "1", "1")]}}})
+        http = MagicMock(side_effect=[other, self.kline([tx_bar("2026-09-18", "10", "11", "12", "9", "100")])])
+        with patch.dict(self.ns, {"_v39_http": http}):
+            self.assertEqual(self.ns["tencent_kline"]("600519", count=1).close.tolist(), [11.0])
+
+    def test_row_without_amount_is_a_format_change(self):
+        """旧接口的行只有 6 列：换回旧接口、或新接口少给一列，都要报错，不能悄悄给空的成交额。"""
+        http = MagicMock(return_value=self.kline([["2026-09-18", "10", "11", "12", "9", "100"]]))
+        with patch.dict(self.ns, {"_v39_http": http}), self.assertRaisesRegex(RuntimeError, "行格式改变"):
+            self.ns["tencent_kline"]("600519", count=1)
 
     def test_network_error_fails_over_to_next_host(self):
         http = MagicMock(side_effect=[RuntimeError("timeout"),
-                                      self.kline([["2026-09-18", "10", "11", "12", "9", "100"]])])
+                                      self.kline([tx_bar("2026-09-18", "10", "11", "12", "9", "100")])])
         with patch.dict(self.ns, {"_v39_http": http}):
             out = self.ns["tencent_kline"]("600519", count=1)
         self.assertEqual(out.close.tolist(), [11.0])
@@ -697,7 +785,7 @@ class TencentKlineTests(unittest.TestCase):
             self.ns["tencent_kline"]("600519", count=1)
 
     def test_unparseable_row_is_runtime_error(self):
-        http = MagicMock(return_value=self.kline([["2026-09-18", "N/A", "11", "12", "9", "100"]]))
+        http = MagicMock(return_value=self.kline([tx_bar("2026-09-18", "N/A", "11", "12", "9", "100")]))
         with patch.dict(self.ns, {"_v39_http": http}), self.assertRaises(RuntimeError):
             self.ns["tencent_kline"]("600519", count=1)
 
@@ -708,7 +796,7 @@ class TencentKlineTests(unittest.TestCase):
         def http(url, params=None, **kwargs):
             calls.append(params["param"])
             if len(calls) == 1:
-                node = {"qfqday": [["2020-01-02", "10", "11", "12", "9", "100"]]}
+                node = {"qfqday": [tx_bar("2020-01-02", "10", "11", "12", "9", "100")]}
             elif len(calls) == 2:
                 node = {}
             else:
@@ -722,7 +810,7 @@ class TencentKlineTests(unittest.TestCase):
         """从未除权的标的只有 day；上市前的窗口是空列表，都不算错。"""
         def http(url, params=None, **kwargs):
             end = params["param"].split(",")[3]
-            rows = [["2026-09-18", "10", "11", "12", "9", "100"]] if end == "2026-09-18" else []
+            rows = [tx_bar("2026-09-18", "10", "11", "12", "9", "100")] if end == "2026-09-18" else []
             return Response(text="x", payload={"code": 0, "data": {"sh600519": {"day": rows}}})
         with patch.dict(self.ns, {"_v39_http": MagicMock(side_effect=http)}):
             out = self.ns["tencent_kline"]("600519", start="2020-01-01", end="2026-09-18")
@@ -730,12 +818,12 @@ class TencentKlineTests(unittest.TestCase):
 
     def test_empty_adjusted_key_with_raw_rows_raises(self):
         """某段 qfqday 为空、day 有数据：拿 day 顶上会把原始价标成 qfq；不理它又会静默少一段。"""
-        row = ["2026-09-18", "10", "11", "12", "9", "100"]
+        row = tx_bar("2026-09-18", "10", "11", "12", "9", "100")
 
         def http(url, params=None, **kwargs):
             end = params["param"].split(",")[3]
             node = ({"qfqday": [row]} if end == "2026-09-18"
-                    else {"qfqday": [], "day": [["2025-01-02", "10", "11", "12", "9", "100"]]})
+                    else {"qfqday": [], "day": [tx_bar("2025-01-02", "10", "11", "12", "9", "100")]})
             return Response(text="x", payload={"code": 0, "data": {"sh600519": node}})
         with patch.dict(self.ns, {"_v39_http": MagicMock(side_effect=http)}), self.assertRaises(RuntimeError):
             self.ns["tencent_kline"]("600519", start="2024-01-01", end="2026-09-18")    # 两段：~2025-11-30 / ~2026-09-18
@@ -745,17 +833,17 @@ class TencentKlineTests(unittest.TestCase):
 
     def test_window_rows_outside_window_raise(self):
         """每段都回同一根 2026-09-18（缓存错页）：只按总区间过滤会静默返回 1 根。"""
-        http = MagicMock(return_value=self.kline([["2026-09-18", "10", "11", "12", "9", "100"]]))
+        http = MagicMock(return_value=self.kline([tx_bar("2026-09-18", "10", "11", "12", "9", "100")]))
         with patch.dict(self.ns, {"_v39_http": http}), self.assertRaises(RuntimeError):
             self.ns["tencent_kline"]("600519", start="2020-01-01", end="2026-09-18")
         # 第一段拿到第二段的日子、第二段为空：没有重复日期，只有段内日期检查拦得住
-        http = MagicMock(side_effect=[self.kline([["2026-09-18", "10", "11", "12", "9", "100"]]), self.kline([])])
+        http = MagicMock(side_effect=[self.kline([tx_bar("2026-09-18", "10", "11", "12", "9", "100")]), self.kline([])])
         with patch.dict(self.ns, {"_v39_http": http}), self.assertRaises(RuntimeError):
             self.ns["tencent_kline"]("600519", start="2024-01-01", end="2026-09-18")
         self.assertEqual(http.call_count, 1)
 
     def test_non_positive_adjusted_price_rejected(self):
-        http = MagicMock(return_value=self.kline([["2015-01-05", "-117.6", "-110", "-100", "-120", "100"]]))
+        http = MagicMock(return_value=self.kline([tx_bar("2015-01-05", "-117.6", "-110", "-100", "-120", "100")]))
         with patch.dict(self.ns, {"_v39_http": http}), self.assertRaises(RuntimeError):
             self.ns["tencent_kline"]("600519", count=1)
 
@@ -777,7 +865,7 @@ class TencentKlineTests(unittest.TestCase):
     def test_bool_nan_or_blank_price_is_runtime_error(self):
         """float() 会把 true 读成 1.0、把 'nan' 放进结果；日线和分钟线都要拒。"""
         for bad in (True, "nan", "", None):
-            day_row = ["2026-09-18", bad, "11", "12", "9", "100"]
+            day_row = tx_bar("2026-09-18", bad, "11", "12", "9", "100")
             with self.subTest(bad=bad, period="day"), self.assertRaises(RuntimeError), \
                     patch.dict(self.ns, {"_v39_http": MagicMock(return_value=self.kline([day_row]))}):
                 self.ns["tencent_kline"]("600519", count=1)
@@ -800,7 +888,7 @@ class TencentKlineTests(unittest.TestCase):
 
     def test_duplicate_date_or_minute_raises(self):
         """同一天 / 同一分钟两根不同的 K 线，只保留后一条会静默换掉收盘价。"""
-        rows = [["2026-09-17", "10", "11", "12", "9", "100"], ["2026-09-17", "10", "13", "14", "9", "100"]]
+        rows = [tx_bar("2026-09-17", "10", "11", "12", "9", "100"), tx_bar("2026-09-17", "10", "13", "14", "9", "100")]
         with patch.dict(self.ns, {"_v39_http": MagicMock(return_value=self.kline(rows))}):
             with self.assertRaises(RuntimeError):
                 self.ns["tencent_kline"]("600519", count=2)
@@ -819,7 +907,7 @@ class TencentKlineTests(unittest.TestCase):
                            {"start": "2026-09-18", "end": "2026-01-01"}, {"end": "2026-09-18"}):
                 with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                     self.ns["tencent_kline"]("600519", **kwargs)
-            for code in ("920021", "bj920982", "430047.BJ"):     # 腾讯对北交所只给最新 1 根
+            for code in ("920021", "bj920982", "430047.BJ"):     # 腾讯的北交所成交额对不上
                 with self.subTest(code=code), self.assertRaises(ValueError):
                     self.ns["tencent_kline"](code, count=5)
 
@@ -1816,6 +1904,16 @@ class LiveV39Tests(unittest.TestCase):
                 frame = fetch()
                 self.assertGreater(len(frame), 0)
                 self.assertTrue({"source", "source_url", "fetched_at"} <= set(frame.columns))
+
+    def test_hfq_latest_bar_is_on_the_same_basis_as_history(self):
+        """旧接口 2026-12-14 收盘后：后复权最新一根比前一天凭空低 22%~66%。当天涨跌幅后复权和原价最多差一次分红的幅度。"""
+        ns = load_shipped_code()
+        for code in ("600036", "300750", "002594"):
+            with self.subTest(code=code):
+                raw, hfq = (ns["tencent_kline"](code, adjust=a, count=640) for a in ("", "hfq"))
+                self.assertEqual(raw.date.tolist(), hfq.date.tolist())
+                day = lambda f: f.close.iloc[-1] / f.close.iloc[-2] - 1
+                self.assertLess(abs(day(hfq) - day(raw)), 0.06)
 
 
 if __name__ == "__main__":

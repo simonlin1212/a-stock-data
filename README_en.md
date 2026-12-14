@@ -40,6 +40,8 @@ A self-contained Skill file that consolidates raw A-share and related market dat
 
 > **V3.11.0 (2026-12-14) adds 19 entries (12 primary, 7 backup):** a real-time snapshot of every SSE/SZSE/BSE stock (about 5,580 in 7-10 seconds), THS K-lines with turnover value that finally cover Beijing Exchange history, the National Bureau of Statistics database (CPI / PPI / GDP / M2 and more), CNY central parity and Shibor, official index daily bars (CSI with trailing-PE history), ETF creation/redemption baskets, trading halts, and a new mutual-fund layer. The seven backups give fund flow, boards, limit-up pools, block trades and dragon-tiger data a second route when Eastmoney blocks you. All zero-auth, no new dependencies.
 >
+> **V3.11.1 (2026-12-14)** fixes wrong backward-adjusted prices on the latest trading day in Tencent K-lines (Tencent's old endpoint spliced cached history onto the live quote; please update if you use `adjust='hfq'`), and adds turnover value and turnover rate to daily / weekly / monthly bars. Loss-making companies no longer get a negative forward PE or PEG.
+>
 > Earlier releases are in the [CHANGELOG](./CHANGELOG.md) (Chinese). Two things that catch people out: Tencent K-line volume is in **shares for the STAR Market (688 / 689) and in lots for everything else**; and the TDX public servers stopped serving K-lines, order books and ticks in 2026-09 (#52), so those now go over HTTP.
 
 ---
@@ -77,7 +79,7 @@ Plus 12 backups: official dragon-tiger, fund flow (Sina / Tencent), filings, off
 ## Architecture
 
 ```
-China A-Share Full-Stack Data · 16-Layer Architecture · V3.11.0
+China A-Share Full-Stack Data · 16-Layer Architecture · V3.11.1
 │  (Priority: Tencent / exchanges and official bodies first — no IP bans; mootdx quote commands return empty since 2026-09,
 │   so it is only used for financials and F10; Eastmoney only for exclusive data, with built-in throttling)
 ├── Market Data    Tencent + TDX site + Baidu + Sina   Live price / PE / PB / market cap + Index/ETF + K-lines (w/ MA5/10/20)
@@ -571,7 +573,7 @@ cninfo IRM only covers Shenzhen-listed companies; Shanghai tickers return 0 rows
 
 ## Verification
 
-`python3 -m unittest discover -s tests -v` extracts the shipped code directly from SKILL.md and checks dates, fields, symbol routing, units, pagination and error propagation without network access (277 offline tests as of V3.11.0, plus 7 live tests skipped by default).
+`python3 -m unittest discover -s tests -v` extracts the shipped code directly from SKILL.md and checks dates, fields, symbol routing, units, pagination and error propagation without network access (285 offline tests as of V3.11.1, plus 8 live tests skipped by default).
 
 Live tests are opt-in; the date must be a trading day the sources have already published:
 

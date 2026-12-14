@@ -2,17 +2,20 @@
 name: a-stock-data
 description: 当任务需要写代码实际获取A股及相关市场数据时使用——行情/K线/逐笔(腾讯日周月前后复权+分钟线+当日逐笔、通达信官网全市场盘后包、百度、全市场实时快照、同花顺K线含北交所)、研报(东财+新浪+同花顺+iwencai)、信号(热点/北向/龙虎榜/解禁/行业/板块资金流)、资金面(融资融券/大宗/股东户数/分红/资金流/ETF份额/ETF申赎清单)、新闻(财联社/东财/华尔街见闻/新闻联播)、财务三表/F10/估值历史/ST名单/停复牌、公告(巨潮)、打板(涨停池/连板/炸板率/监控池/异动)、ETF期权、舆情互动(互动易/上证e互动/热榜)、筹码分布、复权因子、申万行业变迁、宏观与利率(社融/PMI/中债收益率曲线/回购定盘利率/LPR/全球宏观日历/CPI·PPI·GDP·M2等统计局数据/人民币中间价/Shibor)、指数成分/权重/估值/官方日线/交易日历、期货与大宗商品(五家期货交易所日行情/商品与股指期权/持仓排名/期货日K含大商所/实时期货/A50/上海金)、事件驱动(业绩预告/机构调研/增减持/回购/股权质押/新股申购)、可转债、公募基金(净值/重仓股/排行)等真实数据。十六层·106端点(含12备胎)·37个来源·内嵌全部可运行代码，自包含零外部文件；优先用腾讯/交易所官方等不封IP源，东财接口已内置限流防封，主源被封可查「备用源速查」降级。仅在需要调用数据接口取数时使用：A股概念解释、投资观点讨论、策略问答等无需取数的话题不要加载本skill。
 origin: custom
-version: 3.11.0
+version: 3.11.1
 ---
 
 > 📦 项目主页：https://github.com/simonlin1212/a-stock-data — 更新、反馈、支持作者
 > 
 > 作者：Simon 林 · X [@linsizhen](https://x.com/linsizhen) · 邮箱：simonlin0423@gmail.com
 
-# A股全栈数据工具包 V3.11.0
+# A股全栈数据工具包 V3.11.1
 
 十六层数据架构，106 个能力端点（94 主端点 + 12 备胎）、37 个来源。V3.11 新增的 19 个入口于 2026-12-14 实测，V3.10 新增的 2 个入口于 2026-09-22 实测，V3.9 新增的 25 个入口于 2026-09-20 实测；旧端点的验证日期见各章节。覆盖主板/创业板/科创板/ST，北交所覆盖依端点而异；已有备胎的数据可按「备用源速查」降级。
 
+> **V3.11.1（2026-12-14）：** 修 §1.2 `tencent_kline()` 后复权**最近一个交易日**的价格出错：腾讯旧接口会把缓存的历史和当天实时价拼在一起，
+> 宁德时代 12-14 后复权收盘应为 414.04、旧接口给 207.84，算收益率等于凭空跌一半。日 / 周 / 月线改走腾讯新接口，并多返回 `amount`（成交额）和 `turnover_rate_pct`（换手率）。
+>
 > **V3.11.0（全市场快照 / 北交所 K 线 / 统计局宏观 / 公募基金 / 七个备胎，2026-12-14）：** 87→106 个能力入口（94 主 + 12 备胎），
 > 15→16 层，34→37 个来源（新增同花顺行情站、天天基金、通达信数据中心）。全部零鉴权，无新增依赖。
 > - **行情**：§1.8 `market_snapshot()` 沪深北 5,580 只一次取齐；§1.9 `ths_kline()` 补北交所、成交额和更长的分钟线。
@@ -420,7 +423,7 @@ ETF期权层 (V3.3 新增)
 | 被封端点 | 替代方案 | 差异 |
 |---|---|---|
 | `push2/clist/get`（股票列表） | `datacenter-web` + 腾讯行情批量 | 行业字段来自 datacenter 的 `BOARD_NAME` |
-| `push2his/kline/get`（K线） | 腾讯 `fqkline/get`（前复权）→ 新浪 `getKLineData`（不复权） | 腾讯有前复权，新浪没有；量的单位新浪是股，腾讯科创板是股、其余是手（见 §1.2） |
+| `push2his/kline/get`（K线） | 腾讯 `newfqkline/get`（前复权）→ 新浪 `getKLineData`（不复权） | 腾讯有前复权，新浪没有；量的单位新浪是股，腾讯科创板是股、其余是手（见 §1.2） |
 | `push2/stock/get`（个股） | 腾讯 `qt.gtimg.cn` | 腾讯无行业/概念字段 |
 
 ### 防封铁律（调用东财时必须遵守）
@@ -1243,19 +1246,23 @@ etf_quotes = tencent_quote(["510050", "510300"])
 ### 1.2 腾讯 K 线 — 日/周/月前后复权 + 1~60 分钟（V3.9.0 新增 · #52）
 
 §1.7 mootdx K 线失效（#52）后的主力 K 线源。三个入口是同一后端、限流各自独立：某入口返回空或异常时冷却 120 秒、换下一个，
-三个都不可用才抛错（#52 实测单入口约 600 次后返回空 JSON）。**只支持沪深**：腾讯对北交所只返回最新 1 根日线、
-区间和分钟线都是空的（2026-09-20 实测 920021 / 920982 / 920185），函数遇北交所代码直接抛 `ValueError`，北交所日线用 §1.9（单只全历史）或 §1.3（某天全市场）。
+三个都不可用才抛错（#52 实测单入口约 600 次后返回空 JSON）。**只支持沪深**：腾讯新接口虽然能给出北交所日线，但成交额和同花顺对不上
+（920982 在 2025-01-08 差 8.9%），函数遇北交所代码直接抛 `ValueError`，北交所日线用 §1.9（单只全历史）或 §1.3（某天全市场）。
+
+> ⚠️ **别用旧接口 `fqkline/get`**（V3.11.0 及以前用的就是它）：不带日期取「最近 N 根」时，它常把缓存到上个交易日的历史和当天实时价拼成一段，多给一根；
+> 前复权的最新价等于实际价、看不出来，**后复权最新一根就是错的**（2026-12-14 收盘后：宁德时代应为 414.04 给 207.84，招商银行应为 228.00 给 176.44）。
+> 它的入口还会时不时返回 HTTP 501（12-14 下午是 `web.ifzq.gtimg.cn`，晚上是 `ifzq.gtimg.cn`）。新接口 `newfqkline/get` 三个入口都通；39 只沪深股票各 630 根以上、三种复权口径与旧接口的历史逐根一致（差别只有两位小数的四舍五入）。
 
 | 参数 | 说明 |
 |---|---|
 | `period` | `day` / `week` / `month`：默认前复权，可 `adjust='hfq'` 或 `adjust=''`（不复权）；`m1` / `m5` / `m15` / `m30` / `m60`：只有不复权、只能取最近 ≤320 根 |
 | `start` / `end` | 仅日周月可用，自动按段翻页（单段 <640 根）；不给 `start` 时取最近 `count` 根（≤640） |
-| 返回列 | `code` / `adjust`（仅日周月）/ `date` / `open` / `high` / `low` / `close` / `volume`；分钟线另有 `turnover_rate_pct`，日期列名为 `datetime` |
+| 返回列 | `code` / `adjust`（仅日周月）/ `date` / `open` / `high` / `low` / `close` / `volume` / `amount`（仅日周月，元；B 股是美元 / 港元）/ `turnover_rate_pct`（%，两位小数）；分钟线日期列名为 `datetime` |
 | `volume` 单位 | **科创板（688 / 689）是股**，其余是手：沪深主板、创业板、B 股、ETF（含科创板 ETF 588）、LOF、REITs 1 手 = 100 股 / 份，可转债 1 手 = 10 张，指数也是手；日周月线、分钟线、复权与否都是这个规则 |
 
 > ⚠️ **腾讯前复权是等差口径**（逐次减去每股分红）：茅台 2020-01-02 原始价 1130.00、腾讯 qfq 870.741，差额正是此后累计分红；
 > 高分红老股早年会被减成负数（茅台 2015 年约 -117.6）。本函数遇到 ≤0 价格直接抛错。**个股长区间回测请取 `adjust=''`，
-> 再用 §1.6 的比例因子复权；基金（ETF/LOF）长区间请用 §1.6 的 `hfq`（基金为等差+折算口径）**。本接口**没有成交额**，需要成交额用 §1.3。
+> 再用 §1.6 的比例因子复权；基金（ETF/LOF）长区间请用 §1.6 的 `hfq`（基金为等差+折算口径）**。成交额只有日周月线有（来源单位万元、两位小数，已换成元），分钟线没有，分钟成交额用 §1.9。
 
 > ⚠️ **成交量按股对账前先看这几条**（#57，2026-10-05 对照通达信盘后包与 Baostock 实测）：
 > - **整手取整**：科创板以外，日线的量是当日总股数取整到手——2020-03-11 起基本是四舍五入（实测差 −52～+50 股），更早是舍去零头（差 −99～0 股），
@@ -1305,9 +1312,9 @@ def _tencent_kline_call(path, param):
             continue
         if payload.get("msg") == "param error":
             raise ValueError(f"腾讯 K 线参数错误（区间过长或代码不存在）: {param}")
-        if isinstance(payload.get("data"), dict) and payload["data"]:
+        if isinstance(payload.get("data"), dict) and param.split(",")[0] in payload["data"]:
             return payload["data"], host
-        errors.append(f"{host}: 空响应")
+        errors.append(f"{host}: " + ("返回的不是这只" if payload.get("data") else "空响应"))
         _tencent_host_down_until[host] = time.time() + _TENCENT_HOST_COOLDOWN
     raise RuntimeError("腾讯 K 线三个入口均不可用（可能被限流，稍后重试）: " + "; ".join(errors))
 
@@ -1318,15 +1325,16 @@ def tencent_kline(code, period="day", adjust=None, start=None, end=None, count=3
 
     period: day / week / month / m1 / m5 / m15 / m30 / m60
     adjust: None=日周月默认 qfq、分钟默认不复权；可显式传 'qfq' / 'hfq' / ''（不复权）
-    start/end: 仅日周月可用，'YYYY-MM-DD'；给了 start 会自动按段分页（单次最多 640 根）
+    start/end: 仅日周月可用，'YYYY-MM-DD'；给了 start 会自动按段分页（单次最多 640 根）。
+               开始有数据之后、整段一根都没有的区间列在 frame.attrs["windows_without_bars"]（多半是长期停牌或退市，要自己核对）
     count: 不给 start 时取最近 count 根；日周月 ≤ 640，分钟 ≤ 320
     成交量单位：科创板（688/689）是股，其余是手；科创板以外，最近一个交易日的分钟量是整手、下一个交易日才回填成精确股数（见 §1.2 说明）。
-    本接口**没有成交额**，需要成交额用 §1.3 通达信盘后包。
-    不支持北交所：腾讯对北交所只返回最新 1 根日线，区间与分钟线为空（2026-09-20 实测），直接抛 ValueError。
+    日周月带 amount（元，来源精度 100 元；B 股是美元 / 港元）和 turnover_rate_pct（%）；分钟线没有成交额。
+    不支持北交所：腾讯给的北交所成交额和同花顺对不上，直接抛 ValueError。
     """
     period = str(period).lower()
     if get_prefix(code) == "bj":
-        raise ValueError("腾讯 K 线不支持北交所（只返回最新 1 根日线、分钟线为空）；"
+        raise ValueError("腾讯 K 线不支持北交所（成交额与同花顺对不上、分钟线为空）；"
                          "北交所日线请用 §1.9 ths_kline(code)，或 §1.3 tdx_daily_package(date) 按交易日取")
     symbol = get_prefix(code) + norm_ticker(code)
     if period in _TENCENT_MINUTES:
@@ -1384,9 +1392,10 @@ def tencent_kline(code, period="day", adjust=None, start=None, end=None, count=3
             raise ValueError("日周月 count 范围 1–640")
         windows = [("", "", int(count))]
 
-    by_date, used_hosts = {}, []
+    by_date, used_hosts, no_bars = {}, [], []
     for s, e, n in windows:
-        data, host = _tencent_kline_call("/appstock/app/fqkline/get",
+        # 不用旧的 fqkline/get：它把缓存的历史和当天实时价拼在一起，后复权最新一根是错的
+        data, host = _tencent_kline_call("/appstock/app/newfqkline/get",
                                          f"{symbol},{period},{s},{e},{n},{adjust}")
         if host not in used_hosts:
             used_hosts.append(host)
@@ -1397,28 +1406,59 @@ def tencent_kline(code, period="day", adjust=None, start=None, end=None, count=3
         # 空列表是正常的（上市前、长期停牌的区间，实测 688981 在 2019 年返回 day=[]）；
         # 连这两个 key 都没有说明返回格式变了，不能把这一段当成 0 根跳过。
         key = adjust + period
-        if not isinstance(node, dict) or not isinstance(node.get(key, node.get(period)), list):
+        items = node.get(key, node.get(period)) if isinstance(node, dict) else None
+        if items == {"-1": {"9": "1"}}:      # 周月线的区间全在上市前时给这个占位（日线给空列表）
+            items = []
+        if not isinstance(items, list):
             raise RuntimeError(f"腾讯 K 线 {symbol} {s or '最近'}~{e or ''} 的返回里没有 {key} / {period}，"
                                "格式可能已变")
-        items = node.get(key, node.get(period))
         if key != period and key in node and not items and node.get(period):
             raise RuntimeError(f"腾讯 K 线 {symbol} {s}~{e} 的 {key} 为空、{period} 却有数据，"
                                "不能拿原始价冒充复权价")
+        latest, seen = max(by_date, default=None), None
         try:
             for item in items:
-                day = _v39_src_date(item[0])
-                # 每段只接受段内日期（实测腾讯按 K 线日期过滤，周 / 月线也不越界）；
-                # 越界说明拿到的是别的请求或缓存页，只按总区间过滤会把缺掉的几段静默吞掉
-                if s and not s <= day <= e:
+                day = seen = _v39_src_date(item[0])
+                # 每行第 7 个字段是除权记录，从未除权的标的没有；有它却没给复权 key，这一段就是原始价
+                if key != period and key not in node and len(item) > 6 and item[6]:
+                    raise RuntimeError(f"腾讯 K 线 {symbol} {day} 有除权记录，返回里却没有 {key}，"
+                                       "不能拿原始价冒充复权价")
+                # 新接口只认截止日、不理起始日：从 e 往前给足 n 根，早于 s 的丢掉（一段最多约 480 个交易日，640 根够用）。
+                # 晚于 e 说明拿到的是别的请求或缓存页，只按总区间过滤会把缺掉的几段静默吞掉
+                if s and day > e:
                     raise RuntimeError(f"腾讯 K 线 {symbol} 请求 {s}~{e} 却返回了 {day}，结果不可信")
+                if s and day < s:
+                    # 带回来的上一段日子正好用来核对：上一段没收到的，说明那一段给少了
+                    if day >= windows[0][0] and day not in by_date:
+                        raise RuntimeError(f"腾讯 K 线 {symbol} 缺 {day}：这一天在后一段里有、在它自己那一段里没有，结果不完整")
+                    continue
                 if day in by_date:          # 各段互不重叠，同一天出现两次只能是源数据有问题
                     raise RuntimeError(f"腾讯 K 线 {symbol} 日期 {day} 出现两次，结果不可信")
                 # 必填数值走 _v39_req_num：float() 会把 true 读成 1.0、把 'nan' 放进结果
                 by_date[day] = {"date": day, "open": _v39_req_num(item[1], "open"),
                                 "high": _v39_req_num(item[3], "high"), "low": _v39_req_num(item[4], "low"),
-                                "close": _v39_req_num(item[2], "close"), "volume": _v39_req_num(item[5], "volume")}
+                                "close": _v39_req_num(item[2], "close"), "volume": _v39_req_num(item[5], "volume"),
+                                "amount": round(_v39_req_num(item[8], "amount") * 10000, 2),        # 来源是万元
+                                "turnover_rate_pct": _v39_num(item[7])}
         except (ValueError, TypeError, IndexError, KeyError) as exc:      # 源格式变了（行变短 / 变成对象），不是参数错
             raise RuntimeError(f"腾讯 K 线 {symbol} 行格式改变: {exc}") from exc
+        if s and latest and max(by_date) == latest:      # 这一段一根都没有：长期停牌、退市是正常的，拿到旧页就不是
+            if seen and seen != latest:
+                raise RuntimeError(f"腾讯 K 线 {symbol} 请求 {s}~{e} 只给到 {seen}，比前一段还旧，结果不可信")
+            no_bars.append((s, e))
+    tail = [w for w in no_bars if w[0] > max(by_date)]
+    if tail:      # 末尾几段都没有：停牌、退市是正常的，也可能是来源漏给。后面没有别的段能核对，按「最近 640 根」再取一次
+        data, _ = _tencent_kline_call("/appstock/app/newfqkline/get", f"{symbol},{period},,,640,{adjust}")
+        node = data.get(symbol)
+        items = node.get(adjust + period, node.get(period)) if isinstance(node, dict) else None
+        if not isinstance(items, list) or not items:
+            raise RuntimeError(f"腾讯 K 线 {symbol} {tail[0][0]} 起没有数据，再取一次核对也没取到，结果可能不完整")
+        try:
+            missed = [d for d in (_v39_src_date(item[0]) for item in items) if tail[0][0] <= d <= tail[-1][1]]
+        except (ValueError, TypeError, IndexError, KeyError) as exc:
+            raise RuntimeError(f"腾讯 K 线 {symbol} 行格式改变: {exc}") from exc
+        if missed:
+            raise RuntimeError(f"腾讯 K 线 {symbol} 缺 {missed[0]}：分段取时没有、再取一次有，结果不完整")
     rows = [by_date[k] for k in sorted(by_date)]
     if start:
         rows = [r for r in rows if windows[0][0] <= r["date"] <= windows[-1][1]]
@@ -1431,9 +1471,10 @@ def tencent_kline(code, period="day", adjust=None, start=None, end=None, count=3
         raise RuntimeError(f"腾讯 {adjust or '原始'} 价格出现 ≤0（等差复权口径的副作用）；"
                            "个股请改用 adjust='' 取不复权价，再用 §1.6 sina_adjust_factor + apply_adjust 比例复权；基金长区间请用 hfq")
     # 分段请求可能落在不同入口，source_url 列出实际用到的全部入口
-    frame = _v39_frame(rows, "tencent", " | ".join(h + "/appstock/app/fqkline/get" for h in used_hosts))
+    frame = _v39_frame(rows, "tencent", " | ".join(h + "/appstock/app/newfqkline/get" for h in used_hosts))
     frame.insert(0, "code", symbol)
     frame.insert(1, "adjust", adjust or "none")
+    frame.attrs["windows_without_bars"] = no_bars      # 开始有数据之后、整段一根都没有的区间
     return frame
 ```
 <!-- v39-tencent-kline:end -->
@@ -2227,7 +2268,7 @@ cheap = snap[(snap.pe_ttm > 0) & (snap.pe_ttm < 15) & (snap.mcap_yi > 100) & ~sn
 
 ### 1.9 同花顺 K 线 — 含北交所、指数、ETF、可转债，带成交额（V3.11.0 新增）
 
-§1.2 腾讯 K 线之外的第二条主路，补它的三个缺口：**北交所**（腾讯只给最新 1 根）、**成交额**（腾讯没有）、
+§1.2 腾讯 K 线之外的第二条主路，补它的三个缺口：**北交所**、**分钟线的成交额**（腾讯没有）、
 **更长的分钟线**（腾讯最多 320 根）。零鉴权，一次请求拿全历史，不用分段。成交量统一是股，不用区分科创板。
 
 | 品种 | 写法 | 实测（2026-12-14） |
