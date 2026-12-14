@@ -185,6 +185,23 @@ class OfficialDataTests(unittest.TestCase):
         self.assertTrue(pd.isna(out.iloc[0].short_balance))
         self.assertEqual(out.iloc[0].margin_buy, 0)
 
+    def test_sse_margin_reads_every_page(self):
+        """上交所一页最多给 2,000 条，两融标的已过 2,000 只：只取第一页就会整天报错。"""
+        rows = [dict(sse_row(), stockCode=f"60{i:04d}") for i in range(5)]
+        pages = []
+
+        def get(url, params, referer):
+            pages.append(params["pageHelp.pageNo"])
+            part = rows[(pages[-1] - 1) * 2:pages[-1] * 2]
+            return Response({"pageHelp": {"total": len(rows), "data": part}})
+        with patch.dict(self.ns, {"_official_get": get}):
+            self.assertEqual(len(self.ns["margin_trading_backup"]("2026-09-03", "SH")), 5)
+            self.assertEqual(pages, [1, 2, 3])
+            rows[3] = dict(rows[0])                              # 翻页时同一只又来一次，就有另一只被挤掉
+            pages.clear()
+            with self.assertRaises(RuntimeError):
+                self.ns["margin_trading_backup"]("2026-09-03", "SH")
+
     def test_sse_incomplete_stale_or_schema_drift_fail(self):
         stale = sse_row(); stale["opDate"] = "20260902"
         missing = sse_row(); del missing["rqylje"]

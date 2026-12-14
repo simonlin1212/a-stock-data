@@ -13,6 +13,8 @@ import os
 import re
 import struct
 import sys
+import threading
+import time
 import types
 import unittest
 import zipfile
@@ -174,6 +176,56 @@ class ShippedCodeShapeTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIsNone(re.search(r"\w\s*\|\s*None\b", code), "PEP 604 union breaks Python 3.9")
                 ast.parse(code, feature_version=(3, 9))
+
+
+class TransportTests(unittest.TestCase):
+    """#63 (@1nfinix)：多线程调用时 em_get 仍要一次只发一个请求；备用源不得关掉证书校验。"""
+
+    def test_https_certificate_checks_are_never_disabled(self):
+        for code in _python_blocks():
+            for off in ("CERT_NONE", "check_hostname = False", "check_hostname=False",
+                        "_create_unverified_context", "verify=False"):
+                self.assertNotIn(off, code)
+
+    def test_em_get_is_serial_and_spaced_across_threads(self):
+        ns = load_shipped_code()
+        guard, spans, active, peak = threading.Lock(), [], [0], [0]
+
+        class Session:
+            def get(self, *args, **kwargs):
+                with guard:
+                    active[0] += 1
+                    peak[0] = max(peak[0], active[0])
+                    order = len(spans)
+                    spans.append([time.time(), None])
+                time.sleep(0.02)
+                with guard:
+                    active[0] -= 1
+                    spans[order][1] = time.time()
+                if order == 0:
+                    raise REAL_REQUESTS.ConnectionError("first call fails")
+                return order
+
+        ns["EM_SESSION"] = Session()
+        ns["EM_MIN_INTERVAL"] = 0.05
+        results, errors = [], []
+
+        def call():
+            try:
+                results.append(ns["em_get"]("https://example.test"))
+            except REAL_REQUESTS.ConnectionError as exc:
+                errors.append(exc)
+
+        threads = [threading.Thread(target=call, daemon=True) for _ in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=10)
+        self.assertFalse(any(t.is_alive() for t in threads), "请求报错后锁没放开")
+        self.assertEqual(peak[0], 1, "同一时刻只能有一个东财请求在跑")
+        self.assertEqual((len(errors), sorted(results)), (1, [1, 2, 3]))
+        for before, after in zip(spans, spans[1:]):
+            self.assertGreaterEqual(after[0] - before[1], 0.045)
 
 
 class ErrorContractTests(unittest.TestCase):

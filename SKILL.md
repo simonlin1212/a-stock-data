@@ -1,17 +1,27 @@
 ---
 name: a-stock-data
-description: 当任务需要写代码实际获取A股及相关市场数据时使用——行情/K线/逐笔(腾讯日周月前后复权+分钟线+当日逐笔、通达信官网全市场盘后包、百度)、研报(东财+新浪+同花顺+iwencai)、信号(热点/北向/龙虎榜/解禁/行业/板块资金流)、资金面(融资融券/大宗/股东户数/分红/资金流/ETF份额)、新闻(财联社/东财/华尔街见闻/新闻联播)、财务三表/F10/估值历史/ST名单、公告(巨潮)、打板(涨停池/连板/炸板率/监控池/异动)、ETF期权、舆情互动(互动易/上证e互动/热榜)、筹码分布、复权因子、申万行业变迁、宏观与利率(社融/PMI/中债收益率曲线/回购定盘利率/LPR/全球宏观日历)、指数成分/权重/估值/交易日历、期货与大宗商品(五家期货交易所日行情/商品与股指期权/持仓排名/期货日K含大商所/实时期货/A50/上海金)、事件驱动(业绩预告/机构调研/增减持/回购/股权质押/新股申购)、可转债等真实数据。十五层·87端点(含5备胎)·34个来源·内嵌全部可运行代码，自包含零外部文件；优先用腾讯/交易所官方等不封IP源，东财接口已内置限流防封，主源被封可查「备用源速查」降级。仅在需要调用数据接口取数时使用：A股概念解释、投资观点讨论、策略问答等无需取数的话题不要加载本skill。
+description: 当任务需要写代码实际获取A股及相关市场数据时使用——行情/K线/逐笔(腾讯日周月前后复权+分钟线+当日逐笔、通达信官网全市场盘后包、百度、全市场实时快照、同花顺K线含北交所)、研报(东财+新浪+同花顺+iwencai)、信号(热点/北向/龙虎榜/解禁/行业/板块资金流)、资金面(融资融券/大宗/股东户数/分红/资金流/ETF份额/ETF申赎清单)、新闻(财联社/东财/华尔街见闻/新闻联播)、财务三表/F10/估值历史/ST名单/停复牌、公告(巨潮)、打板(涨停池/连板/炸板率/监控池/异动)、ETF期权、舆情互动(互动易/上证e互动/热榜)、筹码分布、复权因子、申万行业变迁、宏观与利率(社融/PMI/中债收益率曲线/回购定盘利率/LPR/全球宏观日历/CPI·PPI·GDP·M2等统计局数据/人民币中间价/Shibor)、指数成分/权重/估值/官方日线/交易日历、期货与大宗商品(五家期货交易所日行情/商品与股指期权/持仓排名/期货日K含大商所/实时期货/A50/上海金)、事件驱动(业绩预告/机构调研/增减持/回购/股权质押/新股申购)、可转债、公募基金(净值/重仓股/排行)等真实数据。十六层·106端点(含12备胎)·37个来源·内嵌全部可运行代码，自包含零外部文件；优先用腾讯/交易所官方等不封IP源，东财接口已内置限流防封，主源被封可查「备用源速查」降级。仅在需要调用数据接口取数时使用：A股概念解释、投资观点讨论、策略问答等无需取数的话题不要加载本skill。
 origin: custom
-version: 3.10.5
+version: 3.11.0
 ---
 
 > 📦 项目主页：https://github.com/simonlin1212/a-stock-data — 更新、反馈、支持作者
 > 
 > 作者：Simon 林 · X [@linsizhen](https://x.com/linsizhen) · 邮箱：simonlin0423@gmail.com
 
-# A股全栈数据工具包 V3.10.5
+# A股全栈数据工具包 V3.11.0
 
-十五层数据架构，87 个能力端点（82 主端点 + 5 备胎）、34 个来源。V3.10 新增的 2 个入口于 2026-09-22 实测，V3.9 新增的 25 个入口于 2026-09-20 实测；旧端点的验证日期见各章节。覆盖主板/创业板/科创板/ST，北交所覆盖依端点而异；已有备胎的数据可按「备用源速查」降级。
+十六层数据架构，106 个能力端点（94 主端点 + 12 备胎）、37 个来源。V3.11 新增的 19 个入口于 2026-12-14 实测，V3.10 新增的 2 个入口于 2026-09-22 实测，V3.9 新增的 25 个入口于 2026-09-20 实测；旧端点的验证日期见各章节。覆盖主板/创业板/科创板/ST，北交所覆盖依端点而异；已有备胎的数据可按「备用源速查」降级。
+
+> **V3.11.0（全市场快照 / 北交所 K 线 / 统计局宏观 / 公募基金 / 七个备胎，2026-12-14）：** 87→106 个能力入口（94 主 + 12 备胎），
+> 15→16 层，34→37 个来源（新增同花顺行情站、天天基金、通达信数据中心）。全部零鉴权，无新增依赖。
+> - **行情**：§1.8 `market_snapshot()` 沪深北 5,580 只一次取齐；§1.9 `ths_kline()` 补北交所、成交额和更长的分钟线。
+> - **资金面 / 基础**：§4.8 `etf_pcf()` ETF 申赎清单；§6.9 `suspension_list()` 停复牌。
+> - **宏观与指数**：§11.7 `nbs_data()` 统计局 CPI / PPI / GDP / M2 等；§11.8 人民币中间价与 Shibor；§12.5 `index_daily()` 中证（带滚动市盈率历史）/ 国证官方日线。
+> - **Layer 16 公募基金**：代码表、净值、重仓股、排行。
+> - **备胎 +7**：资金流、板块、所属板块、涨停池、大宗、龙虎榜、日 K 各多一条不同域名的路，见「备用源速查」。
+> - **修复**：`em_get()` 多线程同时调用时限流失效（加锁，整个请求串行）；龙虎榜、公告两个备胎取深交所时恢复证书校验（#63）；
+>   `margin_trading_backup()` 取沪市报「分页不完整」（上交所一页最多给 2,000 条，现在会翻页）。
 
 > **V3.10.5（逐笔不再重发、缺笔，2026-11-28 · #66）：** 入口数、来源数不变。§1.4 `tencent_ticks()` 换用腾讯成交明细接口 `getMingxiV2`：
 > 腾讯后台的当日明细不止一份、分笔略有不同，原来 70 笔一页的接口各页混着取，页与页之间会重发几笔、又缺几笔；
@@ -141,6 +151,8 @@ version: 3.10.5
 ├── 腾讯 K 线      → 沪深日/周/月前后复权 + 1~60 分钟，三入口轮换 (V3.9 新增)
 ├── 通达信盘后包   → 某交易日沪深北全市场日线含成交额 (tdx.com.cn HTTP，V3.9 新增)
 ├── 腾讯逐笔       → 最近一个交易日的分笔成交明细，沪深个股 + ETF (HTTP，V3.10 新增)
+├── 腾讯全市场快照 → 沪深北全部 A 股的价/估值/市值/换手/主力净流入 (HTTP，V3.11 新增)
+├── 同花顺 K 线    → 含北交所/指数/ETF/可转债，带成交额，日周月全历史 + 分钟 (HTTP，V3.11 新增)
 ├── 百度股市通     → K线带MA5/10/20 (V3.0 新增，HTTP)
 ├── 新浪复权因子   → qfq/hfq 因子序列 + 套用到不复权K线 (V3.7 新增)
 └── mootdx        → K线 + 五档盘口 + 逐笔成交 (TCP 7709；⚠️ 2026-09 起行情命令返回空，#52，留档)
@@ -169,7 +181,8 @@ version: 3.10.5
 ├── 分红送转       → 历史每股派息/送股/转增 (datacenter-web)
 ├── 个股资金流120日 → 主力/大单/中单/小单 日级净流入 (push2his)
 ├── 筹码分布 CYQ   → 获利比例/平均成本/90-70成本区间/筹码峰 (本地计算，V3.7 新增)
-└── ETF 份额       → 上交所按日归档 / 深交所当前快照，万份 (V3.9 新增)
+├── ETF 份额       → 上交所按日归档 / 深交所当前快照，万份 (V3.9 新增)
+└── ETF 申赎清单   → 一篮子成分/数量/现金替代 (交易所官方，V3.11 新增)
 
 新闻层
 ├── 东财个股新闻   → 个股相关新闻 (search-api-web JSONP)
@@ -186,7 +199,8 @@ version: 3.10.5
 ├── baostock 估值历史 → 日频 PE/PB/PS/PCF + 换手率 + 停牌 + ST (不支持北交所，V3.7 新增)
 ├── baostock 标的信息 → 上市日/退市日/状态 (V3.7 新增)
 ├── 申万行业分类   → 行业归属变迁史，消除前视偏差 (仅代码无中文名，V3.7 新增)
-└── ST 名单        → 沪深京 ST / *ST 当日快照 (东财，baostock 兜底，V3.9 新增)
+├── ST 名单        → 沪深京 ST / *ST 当日快照 (东财，baostock 兜底，V3.9 新增)
+└── 停复牌         → 某天停牌的股票 + 原因 + 预计复牌日，可查历史 (东财，V3.11 新增)
 
 公告层
 ├── 巨潮 cninfo    → 公告全文检索+下载 (cninfo.com.cn)
@@ -211,18 +225,21 @@ ETF期权层 (V3.3 新增)
 ├── 东财人气榜     → 排名+排名变化+名称价格 (emappdata)
 └── 东财概念命中   → 个股被归到哪些概念在炒+热度 (emappdata)
 
-宏观与利率层 (V3.7 新增，V3.9 扩展)
+宏观与利率层 (V3.7 新增，V3.9 / V3.11 扩展)
 ├── 人民银行社融   → 社会融资规模增量 月度12列 (pbc.gov.cn，三级跳取 xls 附件)
 ├── 国家统计局PMI  → 制造业/非制造业/综合 + 大中小型企业分档 (stats.gov.cn)
 ├── 中债收益率曲线 → 国债 / 商业银行 AAA / 中短票 AAA，3月~30年 (V3.9 新增)
 ├── 回购定盘利率   → FR001/007/014 + FDR (中国货币网，V3.9 新增)
 ├── LPR            → 1 年 / 5 年全历史 (东财，V3.9 新增)
-└── 全球宏观日历   → 公布值/预期/前值 + 重要事件 (华尔街见闻，V3.9 新增)
+├── 全球宏观日历   → 公布值/预期/前值 + 重要事件 (华尔街见闻，V3.9 新增)
+├── 统计局数据库   → CPI/PPI/工业/社零/投资/失业率/M2/进出口/GDP + 任意指标 (V3.11 新增)
+└── 中间价 / Shibor → 25 个货币对中间价；隔夜~1年 8 档 (外汇交易中心官方，V3.11 新增)
 
 指数与交易日历层 (V3.8 新增)
 ├── 中证指数       → 当前成分 / 月末权重 / 近期 PE 与股息率
 ├── 国证指数       → 最近公布的成分与权重（月末快照）
-└── 深交所日历     → 官方整月交易标志（完整性校验）
+├── 深交所日历     → 官方整月交易标志（完整性校验）
+└── 指数官方日线   → 中证（带滚动市盈率历史）/ 国证 (V3.11 新增)
 
 期货与大宗商品层 (V3.9 新增，#49)
 ├── 期货日行情     → 上期所/上期能源/郑商所/中金所/广期所 官方收盘数据
@@ -240,9 +257,18 @@ ETF期权层 (V3.3 新增)
 可转债层 (V3.9 新增)
 └── 可转债全表     → 条款 + 转股价 / 债价 / 转股价值 / 溢价率 (东财)
 
+公募基金层 (V3.11 新增)
+└── 天天基金       → 代码表 / 历史净值 / 季度重仓股 / 业绩排行
+
 官方备胎扩展 (V3.8 新增)
 ├── 上交所/深交所  → 两融明细（分交易所调用，金额元、余量股/份）
 └── 北交所         → 当前行情与五档快照（必须核对交易日）
+
+第二来源备胎 (V3.11 新增)
+├── 腾讯           → 个股资金流 / 板块涨跌与资金流 / 个股所属板块
+├── 财联社         → 涨停·连板·炸板·跌停池 + 涨停原因
+├── 通达信数据中心 → 全市场大宗交易 / 个股龙虎榜席位
+└── 上交所行情站   → 沪深日 K（官方、不复权、全历史）
 ```
 
 ## 端点路由速查（按需定位，不必通读全文）
@@ -260,6 +286,8 @@ ETF期权层 (V3.3 新增)
 | 1.5 | `baidu_kline_with_ma(code)` | 日K线带 MA5/10/20 | 百度 |
 | 1.6 | `sina_adjust_factor(code, kind)` / `apply_adjust(bars, factors)` | 复权因子 qfq/hfq + 套用到不复权K线 | 新浪 |
 | 1.7 | `tdx_client()` → `.bars()` / `.quotes()` / `.transaction()` | K线(多周期,不复权) / 五档盘口 / 逐笔成交（⚠️ 2026-09 起返回空，#52，留档） | 通达信 |
+| 1.8 | `market_snapshot(board)` | 全市场实时快照：价/涨跌幅/PE/PB/市值/换手/主力净流入（沪深北，约 7~10 秒） | 腾讯 |
+| 1.9 | `ths_kline(code, period, adjust, start, end)` | K 线带成交额：**含北交所**、指数、ETF、可转债；日周月全历史 + 1~60 分钟 | 同花顺 |
 | 2.1 | `eastmoney_reports(code)` / `download_pdf(rec)` | 个股研报+评级+三年EPS / 研报PDF | 东财 |
 | 2.1 | `eastmoney_industry_reports(industry_code)` | 行业研报 | 东财 |
 | 2.2 | `ths_eps_forecast(code)` | 机构一致预期 EPS | 同花顺 |
@@ -281,6 +309,7 @@ ETF期权层 (V3.3 新增)
 | 4.5 | `stock_fund_flow_120d(code)` | 个股资金流（120日，日级） | 东财 |
 | 4.6 | `chip_distribution(df)` | 筹码分布（获利比例/平均成本/90-70成本区间/筹码峰） | 本地计算 |
 | 4.7 | `etf_shares(date, exchange)` | ETF 份额（万份）：上交所历史日期 / 深交所当前快照 | 上交所/深交所 |
+| 4.8 | `etf_pcf(code, date)` | ETF 申购赎回清单（一篮子成分/现金替代/净值） | 上交所/深交所 |
 | 5.1 | `eastmoney_stock_news(code)` | 个股新闻 | 东财 |
 | 5.2 | `cls_telegraph()` | 财联社电报（7×24，本地签名零key） | 财联社 |
 | 5.3 | `eastmoney_global_news()` | 全球资讯（7×24） | 东财 |
@@ -294,6 +323,7 @@ ETF期权层 (V3.3 新增)
 | 6.6 | `baostock_stock_basic(code)` | 上市日 / **退市日** / 状态 | baostock |
 | 6.7 | `sw_industry_history()` / `sw_industry_as_of(df, code, d)` | 申万行业**变迁史**（消除前视偏差，仅代码无中文名） | 申万 |
 | 6.8 | `st_stock_list()` | 沪深京 ST / *ST 当日名单 | 东财（baostock 兜底） |
+| 6.9 | `suspension_list(date)` | 某天停牌的股票、原因、预计复牌日（可查历史） | 东财 |
 | 7.1 | `cninfo_announcements(code)` | 公告检索+PDF 下载 | 巨潮 |
 | 7.2 | `tdx_client(check='finance').F10(symbol, name='最新提示')` | 最新公告摘要 | 通达信 |
 | 8.1 | `em_zt_pool` / `em_zb_pool` / `em_dt_pool` / `em_yzt_pool` | 涨停/炸板/跌停/昨涨停四池 | 东财 |
@@ -311,10 +341,14 @@ ETF期权层 (V3.3 新增)
 | 11.4 | `repo_fixing_rates(kind)` | 回购定盘利率 FR / FDR 001·007·014 | 中国货币网 |
 | 11.5 | `lpr_history()` | LPR 1 年 / 5 年全历史 | 东财 |
 | 11.6 | `macro_calendar(start, end, country, min_importance)` | 全球宏观日历（公布值/预期/前值） | 华尔街见闻 |
+| 11.7 | `nbs_data(indicator, start, end, freq)` / `nbs_catalog(path, freq)` | CPI/PPI/工业/社零/投资/失业率/M2/进出口/GDP + 统计局目录里任意指标 | 国家统计局 |
+| 11.8 | `cny_central_parity(start, end, pairs)` | 人民币汇率中间价（25 个货币对） | 中国货币网 |
+| 11.8 | `shibor_rates(start, end)` | Shibor 隔夜~1 年 8 档 | 中国货币网 |
 | 12.1 | `index_constituents(index_code, provider)` | 最近公布的沪深北指数成分；csi/cni 显式选源 | 中证/国证 |
 | 12.2 | `index_weights(index_code, provider)` | 最近公布的指数权重（百分数），保留真实日期 | 中证/国证 |
 | 12.3 | `index_valuation(index_code)` | 两种口径 PE、股息率；不含 PB | 中证 |
 | 12.4 | `trading_calendar(year, month)` | 官方整月交易日历 | 深交所 |
+| 12.5 | `index_daily(index_code, start, end, provider)` | 指数官方日线；中证另带滚动市盈率逐日历史 | 中证/国证 |
 | 13.1 | `futures_daily(date, exchange)` | 期货日行情（SHFE/INE/CZCE/CFFEX/GFEX） | 五家期货交易所 |
 | 13.2 | `options_daily(date, exchange)` | 商品期权 / 股指期权日行情 + Delta / IV（中金所不公布这两项） | 五家期货交易所 |
 | 13.3 | `futures_position_rank(date, exchange, symbol)` | 会员成交 / 持买 / 持卖前 20 名 | 上期所/能源/郑商所/中金所 |
@@ -329,9 +363,12 @@ ETF期权层 (V3.3 新增)
 | 14.5 | `equity_pledge(code, date, limit)` | 股权质押比例（中国结算周度，仅沪深） | 东财 |
 | 14.6 | `ipo_calendar(limit)` | 新股申购日历 | 东财 |
 | 15.1 | `convertible_bonds(include_delisted=False)` | 可转债条款 + 转股价值 / 溢价率 | 东财 |
+| 16 | `fund_list()` / `fund_nav(code, start, end, limit)` / `fund_holdings(code, year)` / `fund_rank(kind, sort, limit)` | 公募基金代码表 / 历史净值 / 季度重仓股 / 业绩排行 | 天天基金 |
 | 官方备胎扩展 | `margin_trading_backup(date, exchange, code=None)` | 单所两融明细（先执行 §12 helper） | 上交所/深交所 |
 | 官方备胎扩展 | `bse_quote_backup(date, code=None)` | 北交所全板/单票当前快照（先执行 §12 helper） | 北交所 |
 | 备用源速查 | `dragon_tiger_backup` / `fund_flow_backup` / `announcements_backup` | 龙虎榜/资金流/公告官方备胎（主源被封时降级） | 交易所官方+新浪+东财(沪市公告) |
+| 备用源速查 | `fund_flow_tencent` / `board_rank_tencent` / `stock_boards_tencent` | 资金流 / 板块涨跌与资金流 / 所属板块备胎（东财被封时） | 腾讯 |
+| 备用源速查 | `limit_pool_cls` / `block_trade_tdx` / `dragon_tiger_tdx` / `sse_daily_kline` | 涨停四池 / 全市场大宗 / 龙虎榜席位 / 官方日 K 备胎 | 财联社/通达信/上交所 |
 | 估值公式 | `forward_pe` / `pe_digestion` / `calc_peg` / `full_valuation(code)` | 前向PE / PE消化时间 / PEG / 单票估值全景 | 本地计算 |
 
 ## 数据源优先级 & 东财防封（重要，先读）
@@ -340,7 +377,7 @@ ETF期权层 (V3.3 新增)
 
 | 优先级 | 数据源 | 协议 | 封 IP 风险 | 覆盖 |
 |--------|--------|------|-----------|------|
-| **1（首选）** | **腾讯财经** | HTTP | **不封 IP**（K 线单入口约 600 次后限流，§1.2 三入口轮换） | 实时价、PE/PB/市值/换手率/涨跌停、指数、ETF、日周月/分钟 K 线、当日逐笔 |
+| **1（首选）** | **腾讯财经** | HTTP | **不封 IP**（K 线单入口约 600 次后限流，§1.2 三入口轮换） | 实时价、PE/PB/市值/换手率/涨跌停、指数、ETF、日周月/分钟 K 线、当日逐笔、全市场快照 |
 | **2** | **交易所 / 官方机构** | HTTP | 极低（避免高频） | 通达信盘后包、沪深北交易所、五家期货交易所、上金所、中债、货币网、中证/国证 |
 | **3** | 新浪 / 巨潮 / 同花顺 / 华尔街见闻 | HTTP | 低 | 财报三表、复权因子、公告、一致预期/热点、研报列表、快讯 |
 | **4** | **mootdx（通达信）** | TCP 7709 二进制 | 不封 IP | 财务快照、F10 正常；**K 线 / 盘口 / 逐笔 2026-09 起返回空（#52）** |
@@ -405,6 +442,7 @@ ETF期权层 (V3.3 新增)
 ## When to Activate
 
 - 用户需要**指数成分、指数权重、指数 PE / 股息率、官方交易日历、沪深官方两融或北交所行情备份**（V3.8）。
+- 用户要**全市场选股 / 涨跌家数 / 北交所 K 线 / 停复牌 / ETF 申赎清单 / CPI·PPI·GDP·M2 / 人民币中间价 / Shibor / 指数市盈率历史 / 公募基金净值与重仓股**（V3.11）。
 - 用户要看**商品期货 / 期权 / 持仓排名 / A50 / 黄金现货**，或**业绩预告 / 机构调研 / 增减持 / 回购 / 股权质押 / 新股申购 / 可转债**，
   或**国债收益率曲线 / 回购利率 / LPR / 全球宏观日历**、**ETF 份额**、**ST 名单**、**新闻联播**、**沪市互动问答**、**全市场当日日线**（V3.9）。
 - 用户要把代码转成**聚宽格式**（`600519.XSHG`）或问**能否回测**（V3.9，见 FAQ）。
@@ -756,6 +794,7 @@ def to_joinquant(code: str) -> str:
 龙虎榜/解禁/融资融券/大宗交易/股东户数/分红 共用同一 base URL：
 
 ```python
+import threading
 import time
 import random
 import requests
@@ -786,18 +825,21 @@ from typing import Optional     # 3.9 兼容：不能写 `dict | None`（那是 
 
 EM_MIN_INTERVAL = 1.0          # 两次东财请求最小间隔(秒)；批量筛选建议调大到 1.5~2
 _em_last_call = [0.0]          # 模块级上次请求时间戳
+_em_lock = threading.Lock()    # 多线程共用：等待、请求、记时间要连着做完，才真的是一次一个
 
 def em_get(url: str, params: Optional[dict] = None, headers: Optional[dict] = None,
            timeout: int = 15, **kwargs):
     """东财统一请求入口：自动节流 + 复用 session + 默认 UA。
-    所有 eastmoney.com 接口都应通过它请求，避免高频被封 IP。"""
-    wait = EM_MIN_INTERVAL - (time.time() - _em_last_call[0])
-    if wait > 0:
-        time.sleep(wait + random.uniform(0.1, 0.5))
-    try:
-        return EM_SESSION.get(url, params=params, headers=headers, timeout=timeout, **kwargs)
-    finally:
-        _em_last_call[0] = time.time()
+    所有 eastmoney.com 接口都应通过它请求，避免高频被封 IP。
+    整个请求期间占着锁：不要传 stream=True，也不要在 hooks 回调里再调 em_get（会卡死）。"""
+    with _em_lock:
+        wait = EM_MIN_INTERVAL - (time.time() - _em_last_call[0])
+        if wait > 0:
+            time.sleep(wait + random.uniform(0.1, 0.5))
+        try:
+            return EM_SESSION.get(url, params=params, headers=headers, timeout=timeout, **kwargs)
+        finally:
+            _em_last_call[0] = time.time()
 
 def eastmoney_datacenter(report_name: str, columns: str = "ALL",
                           filter_str: str = "", page_size: int = 50,
@@ -1202,7 +1244,7 @@ etf_quotes = tencent_quote(["510050", "510300"])
 
 §1.7 mootdx K 线失效（#52）后的主力 K 线源。三个入口是同一后端、限流各自独立：某入口返回空或异常时冷却 120 秒、换下一个，
 三个都不可用才抛错（#52 实测单入口约 600 次后返回空 JSON）。**只支持沪深**：腾讯对北交所只返回最新 1 根日线、
-区间和分钟线都是空的（2026-09-20 实测 920021 / 920982 / 920185），函数遇北交所代码直接抛 `ValueError`，北交所日线用 §1.3。
+区间和分钟线都是空的（2026-09-20 实测 920021 / 920982 / 920185），函数遇北交所代码直接抛 `ValueError`，北交所日线用 §1.9（单只全历史）或 §1.3（某天全市场）。
 
 | 参数 | 说明 |
 |---|---|
@@ -1285,7 +1327,7 @@ def tencent_kline(code, period="day", adjust=None, start=None, end=None, count=3
     period = str(period).lower()
     if get_prefix(code) == "bj":
         raise ValueError("腾讯 K 线不支持北交所（只返回最新 1 根日线、分钟线为空）；"
-                         "北交所日线请用 §1.3 tdx_daily_package(date) 按交易日取")
+                         "北交所日线请用 §1.9 ths_kline(code)，或 §1.3 tdx_daily_package(date) 按交易日取")
     symbol = get_prefix(code) + norm_ticker(code)
     if period in _TENCENT_MINUTES:
         if adjust not in (None, ""):
@@ -2044,7 +2086,7 @@ TCP 二进制协议，连通达信服务器(7709)，无需注册，不封IP。
 
 > **⚠️ 2026-09 起本节普遍取不到数（#52）：** 通达信公开服务器 TCP 仍可达，但 `bars` / `quotes` / `transaction`
 > 返回 0 行（2026-09-20 逐台实测内置 10 台，全部如此）；`tdx_client()` 会在约 1 分钟测速后抛出带指引的 RuntimeError。
-> 替代：**K 线 → §1.2 `tencent_kline()`**（沪深日周月前/后复权 + 1~60 分钟）或 **§1.3 `tdx_daily_package()`**（沪深北全市场某日含成交额，北交所日线只能走这里）；
+> 替代：**K 线 → §1.2 `tencent_kline()`**（沪深日周月前/后复权 + 1~60 分钟）或 **§1.3 `tdx_daily_package()`**（沪深北全市场某日含成交额）或 **§1.9 `ths_kline()`**（单只全历史，含北交所）；
 > **实时价 / 五档 → §1.1 腾讯**；**逐笔 → §1.4 `tencent_ticks()`**（只有当日）。财务与 F10（§6.1 / §6.2 / §7.2）不受影响。以下代码保留，服务器恢复后可照常使用。
 
 ```python
@@ -2078,6 +2120,258 @@ trades = client.transaction(symbol='688017', date='20260502')
 ```
 
 **mootdx 不提供 PE / PB / 市值 / 换手率 / 涨跌停价** — 这些走腾讯财经。
+
+### 1.8 腾讯全市场快照 — 沪深北全部 A 股一次取齐（V3.11.0 新增）
+
+选股、算涨跌家数、按估值 / 市值 / 换手过滤全市场时用这一个，不用逐只查、也不用碰东财 `clist`（09-22 起成片 502）。
+约 35 页（相邻两页有重叠，盘中名次变动也不漏）、7~10 秒取齐 5,580 只左右；零鉴权，和 §1.1 是同一家。`board`：`all` / `kcb` 科创板 / `cyb` 创业板 / `bj` 北交所。
+
+| 列 | 单位 / 含义 |
+|---|---|
+| `price` `change` `change_pct` `amplitude_pct` | 元、元、%、% |
+| `volume_lot` `amount_wan` | **手（所有板块统一 1 手 = 100 股）**、万元 |
+| `turnover_pct` `volume_ratio` `pe_ttm` `pb` | 换手率 %、量比、滚动市盈率（亏损为负）、市净率 |
+| `mcap_yi` `float_mcap_yi` | 总市值、流通市值，亿元 |
+| `main_net_wan` | 当日主力净流入，万元（腾讯口径，见备用源 `fund_flow_tencent()`）；北交所没有，为 None |
+| `chg_5d/10d/20d/60d/52w/ytd_pct` | 各区间涨跌幅 % |
+| `suspended` | True = 停牌（价格是停牌前的） |
+
+> 2026-12-14 收盘后实测：5,582 只（沪 2,318、深 2,905、京 359），与当天通达信盘后包逐只比对，5,578 只有成交的收盘价全部一致、
+> 成交量差 ≤50 股（取整到手）、成交额差 ≤0.5 万元（取整到万元）。
+
+<!-- v311-market-snapshot:start -->
+```python
+TENCENT_RANK_BASE = "https://proxy.finance.qq.com/cgi/cgi-bin/rank"
+# 科创板自己的榜单按股、元给量额（全市场榜单是手、万元，差 100 倍和 1 万倍），创业板自己的榜单每页不到 100 只，
+# 所以这两个都扫全市场再按 stock_type 筛
+TENCENT_SNAPSHOT_BOARDS = {"all": ("aStock", None), "kcb": ("aStock", "GP-A-KCB"), "cyb": ("aStock", "GP-A-CYB"),
+                           "bj": ("bjs", None)}
+_TENCENT_SNAPSHOT_NUMS = {                    # 输出列 → 来源字段
+    "price": "zxj", "change": "zd", "change_pct": "zdf", "volume_lot": "volume", "amount_wan": "turnover",
+    "turnover_pct": "hsl", "volume_ratio": "lb", "amplitude_pct": "zf", "pe_ttm": "pe_ttm", "pb": "pn",
+    "mcap_yi": "zsz", "float_mcap_yi": "ltsz", "main_net_wan": "zljlr", "chg_5d_pct": "zdf_d5",
+    "chg_10d_pct": "zdf_d10", "chg_20d_pct": "zdf_d20", "chg_60d_pct": "zdf_d60",
+    "chg_52w_pct": "zdf_w52", "chg_ytd_pct": "zdf_y"}
+
+
+def _tencent_rank_page(path, params, what):
+    """腾讯榜单的一页：返回 (总数, 行列表)。"""
+    response = _v39_http(f"{TENCENT_RANK_BASE}/{path}", params=params,
+                         headers={"Referer": "https://stockapp.finance.qq.com/"},
+                         timeout=(8, 20), session=V39_RETRY_SESSION)
+    payload = _v39_json(response)
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, dict) or payload.get("code") != 0:
+        raise RuntimeError(f"腾讯{what}返回错误: {str(payload)[:160]}")
+    return _v39_count(data.get("total"), f"腾讯{what}总数"), _v39_rows(data.get("rank_list"), f"腾讯{what}")
+
+
+def _tencent_rank_all(path, params, size, what):
+    """翻完一整张榜单 → {代码: 行}。来源只能按价格这类会变的列排序，盘中名次会挪动，所以相邻两页重叠五分之一、按代码去重；
+    每一遍单独算，只有一遍之内就取齐（条数 = 来源总数，且总数中途没变）才算数，最多扫 4 遍。拿不齐抛 RuntimeError。"""
+    for _ in range(4):
+        found, total, offset = {}, None, 0
+        while total is None or offset < total:
+            count, batch = _tencent_rank_page(path, {**params, "direct": "down", "offset": offset, "count": size}, what)
+            if count == 0:
+                raise RuntimeError(f"腾讯{what}返回 0 条")
+            if not batch or (total is not None and count != total):
+                break
+            total = count
+            found.update({rec["code"]: rec for rec in batch})
+            offset += len(batch) if offset + len(batch) >= total else max(1, len(batch) * 4 // 5)
+        else:
+            if len(found) == total:
+                return found
+    raise RuntimeError(f"腾讯{what}扫了 4 遍仍不完整（来源总数 {total}，拿到 {len(found)} 条），请稍后再试")
+
+
+@_v39_contract
+def market_snapshot(board="all"):
+    """全市场实时快照（腾讯）：一次拿全沪深北 A 股的价、涨跌幅、估值、市值、换手、主力净流入。
+
+    board: 'all' 沪深北全部 A 股 / 'kcb' 科创板 / 'cyb' 创业板 / 'bj' 北交所。
+    单位：volume_lot 是手（所有板块统一 1 手 = 100 股，科创板也已折成手），amount_wan / main_net_wan 是万元，
+    mcap_yi / float_mcap_yi 是亿元，*_pct 是百分数。suspended=True 为停牌。北交所没有主力净流入（None）。
+    盘中按价格排序翻页时名次会变，同一只可能出现两次、另一只被挤掉；本函数让相邻两页重叠、按代码去重，
+    一遍之内取齐了才返回，不拿上一遍的旧价补缺，所以各行的取价时刻最多差十来秒。
+    """
+    if board not in TENCENT_SNAPSHOT_BOARDS:
+        raise ValueError("board 只能是 " + " / ".join(TENCENT_SNAPSHOT_BOARDS))
+    source_board, only = TENCENT_SNAPSHOT_BOARDS[board]
+    found = _tencent_rank_all("hs/getBoardRankList", {
+        "_appver": "11.17.0", "board_code": source_board, "sort_type": "price"}, 200, "全市场榜单")
+    rows = []
+    for symbol in sorted(found):
+        rec = found[symbol]
+        if only and rec["stock_type"] != only:
+            continue
+        if not re.fullmatch(r"(sh|sz|bj)[0-9]{6}", symbol):
+            raise RuntimeError(f"腾讯全市场榜单出现无法识别的代码 {symbol!r}")
+        row = {"code": symbol, "name": str(rec["name"]).strip(), "suspended": rec["state"] == "S"}
+        row.update({dest: _v39_num(rec[src]) for dest, src in _TENCENT_SNAPSHOT_NUMS.items()})
+        if symbol.startswith("bj"):
+            row["main_net_wan"] = None                      # 腾讯不算北交所资金流，来源恒填 0，不能当成「净流入为零」
+        rows.append(row)
+    if not rows:
+        raise RuntimeError(f"腾讯全市场榜单里没有 {board} 的股票，来源分类可能已变")
+    return _v39_frame(rows, "tencent", TENCENT_RANK_BASE + "/hs/getBoardRankList")
+```
+<!-- v311-market-snapshot:end -->
+
+```python
+snap = market_snapshot()                                     # 全市场
+up, down = (snap.change_pct > 0).sum(), (snap.change_pct < 0).sum()      # 涨跌家数
+cheap = snap[(snap.pe_ttm > 0) & (snap.pe_ttm < 15) & (snap.mcap_yi > 100) & ~snap.suspended]
+```
+
+### 1.9 同花顺 K 线 — 含北交所、指数、ETF、可转债，带成交额（V3.11.0 新增）
+
+§1.2 腾讯 K 线之外的第二条主路，补它的三个缺口：**北交所**（腾讯只给最新 1 根）、**成交额**（腾讯没有）、
+**更长的分钟线**（腾讯最多 320 根）。零鉴权，一次请求拿全历史，不用分段。成交量统一是股，不用区分科创板。
+
+| 品种 | 写法 | 实测（2026-12-14） |
+|---|---|---|
+| 沪深个股（含科创 / 创业 / B 股） | `600519` `688981` `sz000001` `900901` | 茅台 6,063 根（2001-08-27 起）；科创板 688981 与上交所官方逐根一致，老股早年有出入（见下） |
+| 北交所 | `920982` | 日线带成交额 |
+| ETF / LOF / REITs | `510300` `159915` `508000` | 510300 共 3,536 根，与官方逐根一致 |
+| 可转债 | `123107` `113052` | 量是张；沪市的写 6 位数字，别加 `sh` 前缀 |
+| 沪深指数 | `sh000001` `sh000300` `399006` | 沪市指数必须写 `sh` 前缀，裸 `000001` 是平安银行；北证 50 没有 |
+
+| `period` | 能取多远 |
+|---|---|
+| `day` / `week` / `month` | 全历史；本周、本月没走完的那根日期是最近一个交易日 |
+| `m1` | 约近两个月（11,568 根） |
+| `m5` / `m15` / `m30` / `m60` | 稳定能取约近 10 个月（2026-02 起）；更早的看碰到哪台服务器，给少了会报错，可重试（实测到过 2024-01） |
+
+> - 前复权与腾讯同为**等差口径**，高分红老股早年会变成负数（茅台 2015 年约 -117.7），遇到 ≤0 直接报错；长区间请取不复权 + §1.6 比例因子。
+> - 来源的量额只给约 8 位有效数字：510300 某天 877,367,553 股给成 877,367,550，要精确到股用 `sse_daily_kline()`。
+> - 早年数据各家有出入：平安银行 8,531 个共同交易日里收盘价 332 天与上交所行情站不同，集中在 1991 年前后；茅台 6,063 天里 6 天收盘差 1~8 分钱、56 天成交额不同。
+> - 5 分钟线与腾讯 96 根比对：收盘全同，开 / 高 / 低有十来根差几分钱（每根归哪几笔的划法不同），别拿两家的分钟线混着拼。
+> - `m1` 当天第一根是 09:30 集合竞价，量可能为 0。
+
+<!-- v311-ths-kline:start -->
+```python
+import json
+import time
+from datetime import datetime, timedelta, timezone
+
+THS_KLINE_URL = "https://quota-h.10jqka.com.cn/fuyao/common_hq_aggr/quote/v1/single_kline"
+_THS_PERIODS = {"day": "day_1", "week": "week_1", "month": "month_1", "m1": "min_1", "m5": "min_5",
+                "m15": "min_15", "m30": "min_30", "m60": "min_60"}
+_THS_ADJUST = {"": "actual", "qfq": "forward", "hfq": "backward"}
+_BEIJING = timezone(timedelta(hours=8))
+
+
+def _ths_symbol(code):
+    """任意受支持写法 → (同花顺代码, 市场号, 带前缀的代码)。市场号按 2026-12-14 逐类实测。"""
+    digits, market = norm_ticker(code), get_prefix(code)
+    if market == "bj":
+        return digits, "151", "bj" + digits
+    if market == "sh":
+        if digits.startswith("000"):                       # 沪市指数：000001 → 1A0001，其余 → 1B0xxx
+            return ("1A" if digits in ("000001", "000002", "000003") else "1B") + digits[2:], "16", "sh" + digits
+        if digits.startswith("5"):
+            return digits, "20", "sh" + digits             # ETF / LOF / REITs
+        return digits, "18" if digits.startswith("900") else "17", "sh" + digits
+    if digits.startswith("399"):
+        return digits, "32", "sz" + digits
+    if digits.startswith(("15", "16", "18")):
+        return digits, "36", "sz" + digits
+    if digits.startswith("12"):
+        return digits, "35", "sz" + digits                 # 深市可转债
+    if digits.startswith("11"):
+        return digits, "19", "sh" + digits                 # 沪市可转债；get_prefix 把 11 开头当深市，这里改回来
+    return digits, "34" if digits.startswith("200") else "33", "sz" + digits
+
+
+@_v39_contract
+def ths_kline(code, period="day", adjust="", start=None, end=None):
+    """同花顺 K 线：沪深北个股、ETF / LOF、可转债、沪深指数；日 / 周 / 月全历史 + 1~60 分钟。带成交额。
+
+    period: day / week / month（全历史）；m1（近两个月）/ m5 / m15 / m30 / m60（约近 10 个月）。
+            分钟线要更早的：来源几台服务器存的深度不同，有时给得到（实测到过 2024-01）、有时只给近 10 个月还不报错；
+            第一根晚于 start 时，本函数会再取一次日线核对：那几天其实有成交就抛 ValueError 并写明这次最早到哪天，可以重试几次；
+            没有成交（放假、还没上市、停牌）就照常返回
+    adjust: ''（不复权，默认）/ 'qfq' / 'hfq'；分钟线和指数只能用 ''
+    start / end: 'YYYY-MM-DD'，不给 start 取来源有的全部
+    volume 一律是股（基金是份、可转债是张的来源原始计数），amount 是元——不用区分科创板。
+    前复权和腾讯一样是等差口径，高分红老股早年会被减成负数：区间里出现 ≤0 的价格直接抛 RuntimeError，
+    长区间请取不复权、再用 §1.6 的因子按比例复权。
+    """
+    period = str(period).lower()
+    if period not in _THS_PERIODS:
+        raise ValueError("period 只能是 " + " / ".join(_THS_PERIODS))
+    if adjust not in _THS_ADJUST:
+        raise ValueError("adjust 只能是 '' / 'qfq' / 'hfq'")
+    ths_code, market, symbol = _ths_symbol(code)
+    is_minute = period.startswith("m") and period != "month"
+    if adjust and (is_minute or market in ("16", "32")):
+        raise ValueError("分钟线和指数没有复权价，adjust 请留空")
+    first = datetime.strptime(_v39_date(start), "%Y-%m-%d").replace(tzinfo=_BEIJING) if start else None
+    last = (datetime.strptime(_v39_date(end), "%Y-%m-%d").replace(tzinfo=_BEIJING) if end
+            else datetime.now(_BEIJING).replace(hour=0, minute=0, second=0, microsecond=0)) + timedelta(days=1)
+    if first and first >= last:
+        raise ValueError("start 不能晚于 end")
+    body = {"code_list": [{"codes": [ths_code], "market": market}],
+            "data_fields": ["1", "7", "8", "9", "11", "13", "19"], "trade_class": "intraday",
+            "time_period": _THS_PERIODS[period], "trade_date": -1,
+            "begin_time": int(first.timestamp() * 1000) if first else 0,
+            "end_time": int(last.timestamp() * 1000) - 1, "adjust_type": _THS_ADJUST[adjust]}
+    response = _v39_http(THS_KLINE_URL, data=json.dumps(body), method="POST", timeout=(8, 40),
+                         headers={"Content-Type": "application/json", "Referer": "https://stock.10jqka.com.cn/"})
+    payload = _v39_json(response)
+    if not isinstance(payload, dict) or payload.get("status_code") != 0 or not isinstance(payload.get("data"), dict):
+        raise RuntimeError(f"同花顺 K 线返回错误: {str(payload)[:160]}")
+    series = _v39_rows(payload["data"].get("quote_data"), "同花顺 K 线 quote_data")
+    bars = series[0].get("value") if series else None
+    if bars and (str(series[0].get("code")), str(series[0].get("market"))) != (ths_code, market):
+        raise RuntimeError(f"同花顺返回的是 {series[0].get('market')}:{series[0].get('code')}，不是请求的 {market}:{ths_code}")
+    if bars and series[0].get("data_fields") != body["data_fields"]:
+        raise RuntimeError(f"同花顺 K 线的列变了: {series[0].get('data_fields')}")
+    if not bars:
+        raise ValueError(f"同花顺没有 {symbol} 在所给区间的 {period} K 线（代码不存在 / 未上市 / 停牌区间 / 超出可取深度）")
+    rows, previous = [], None
+    for bar in bars:
+        if not isinstance(bar, list) or len(bar) != 7:
+            raise RuntimeError(f"同花顺 K 线行格式改变: {str(bar)[:120]}")
+        stamp = datetime.fromtimestamp(_v39_req_num(bar[0], "time") / 1000, _BEIJING)
+        if previous is not None and stamp <= previous:
+            raise RuntimeError(f"同花顺 K 线 {symbol} 时间没有递增（{stamp}），结果不可信")
+        previous = stamp
+        if not (first is None or stamp >= first) or stamp >= last:
+            continue                                        # 周 / 月线会带上区间边缘的一根
+        rows.append({"datetime" if is_minute else "date":
+                     stamp.strftime("%Y-%m-%d %H:%M" if is_minute else "%Y-%m-%d"),
+                     **{name: _v39_req_num(value, name) for name, value in
+                        zip(("open", "high", "low", "close", "volume"), bar[1:6])},
+                     "amount": _v39_num(bar[6])})             # 复权线最早的几根来源没给成交额
+    if not rows:
+        raise ValueError(f"同花顺没有 {symbol} 在所给区间的 {period} K 线")
+    if is_minute and first and rows[0]["datetime"][:10] > first.strftime("%Y-%m-%d"):
+        begin = datetime.strptime(rows[0]["datetime"][:10], "%Y-%m-%d")
+        try:                                                # 少的那几天到底有没有成交，拿日线核对
+            daily = ths_kline(code, start=first.strftime("%Y-%m-%d"), end=(begin - timedelta(days=1)).strftime("%Y-%m-%d"))
+            missed = list(daily.loc[daily["volume"] > 0, "date"])
+        except ValueError:
+            missed = []
+        if missed:
+            raise ValueError(f"同花顺 {symbol} 的 {period} 线这次最早只给到 {begin:%Y-%m-%d}，但 {missed[0]} 起就有成交（超出来源深度）；"
+                             "来源各服务器深度不同，可以重试几次，或把 start 改到这天之后")
+    if any(min(r["open"], r["high"], r["low"], r["close"]) <= 0 for r in rows):
+        raise RuntimeError("同花顺价格出现 ≤0（等差复权口径的副作用）；请改用 adjust='' 再按 §1.6 比例因子复权")
+    frame = _v39_frame(rows, "ths", THS_KLINE_URL)
+    frame.insert(0, "code", symbol)
+    frame.insert(1, "adjust", adjust or "none")
+    return frame
+```
+<!-- v311-ths-kline:end -->
+
+```python
+bj = ths_kline("920982", start="2026-01-01")                  # 北交所日线（腾讯取不到）
+idx = ths_kline("sh000300", period="week")                     # 沪深 300 周线，带成交额
+m5 = ths_kline("510300", period="m5", start="2026-12-01")     # ETF 5 分钟线
+```
 
 ---
 
@@ -3653,6 +3947,100 @@ sh = etf_shares("2026-09-18", "SH")
 sz = etf_shares("2026-09-18", "SZ")     # 若深交所最新快照不是这一天，会抛 ValueError 并告诉快照日期
 ```
 
+### 4.8 ETF 申购赎回清单 PCF — 交易所官方（V3.11.0 新增）
+
+一篮子里每只成分的代码、数量、能不能用现金替代，加最小申赎单位、上一日净值、预估现金差额。看 ETF 实际持有什么、
+算折溢价时用。沪市只有当前这一份；深市按交易日存档，实测 2023-01-03 可取。
+
+`substitute_rule`：0 禁止 / 1 允许 / 2 必须现金替代，其他代码只给原始 `substitute_flag`。黄金、货币、跨境 ETF 的清单很短
+（518880 只有 1 行），不代表基金只持有这些。申购和赎回的溢折价比例、现金替代金额分列给出；`is_cash_row=True` 是「申赎现金」占位行，不是证券。`nav` 是**上一交易日**的单位净值。
+
+<!-- v311-etf-pcf:start -->
+```python
+import xml.etree.ElementTree as ElementTree
+from datetime import datetime, timedelta, timezone
+
+_PCF_FLAGS = {"0": "禁止现金替代", "1": "允许现金替代", "2": "必须现金替代"}      # 其他代码只给原始标志，不猜
+
+
+def _pcf_fields(node):
+    """XML 节点的直接子元素 → {去掉命名空间的标签: 文本}。"""
+    return {child.tag.split("}")[-1]: (child.text or "").strip() for child in node}
+
+
+@_v39_contract
+def etf_pcf(code, date=None):
+    """ETF 申购赎回清单（PCF，交易所官方）：一篮子成分、数量、现金替代标志，加最小申赎单位和上一日净值。
+
+    沪市 ETF 只有当前这一份（date 给了就核对，对不上抛 ValueError）；深市按交易日存档，实测 2023-01 起可取。
+    每行一只成分；creation_unit / nav / nav_per_cu / estimated_cash 是整只 ETF 的值，每行重复。nav 是上一交易日的单位净值。
+    申购和赎回分开给：premium_ratio 申购溢价比例、discount_ratio 赎回折价比例；creation_cash 申购替代金额、
+    redemption_cash 赎回替代金额（元，深市这两个数常不一样；沪市来源只有一个「替代金额」，两列填同一个数）。
+    is_cash_row=True 是「申赎现金」占位行（代表用现金代替的那部分成分，深市代码写 159900），不是证券，算持仓时去掉。
+    """
+    digits, exchange = norm_ticker(code), get_prefix(code)
+    if not digits.startswith(("5", "15", "16")):
+        raise ValueError(f"{code!r} 不是沪深 ETF 代码（沪 5 开头、深 15 / 16 开头）")
+    want = _v39_date(date).replace("-", "") if date else None
+    if exchange == "sh":
+        url = "https://query.sse.com.cn/etfDownload/downloadETF2Bulletin.do"
+        response = _v39_http(url, params={"fundCode": digits}, headers={"Referer": "https://www.sse.com.cn/"})
+        names = {"code": "InstrumentID", "name": "InstrumentName", "quantity": "Quantity", "flag": "SubstitutionFlag",
+                 "premium": "CreationPremiumRate", "discount": "RedemptionDiscountRate",
+                 "creation": "SubstitutionCashAmount", "redemption": "SubstitutionCashAmount"}
+        id_field, cash_field, count_field = "FundInstrumentID", "EstimatedCashComponent", "RecordNumber"
+    else:
+        day = want or datetime.now(timezone(timedelta(hours=8))).strftime("%Y%m%d")
+        url = f"https://reportdocs.static.szse.cn/files/text/ETFDown/pcf_{digits}_{day}.xml"
+        response = _v39_http(url, headers={"Referer": "https://www.szse.cn/"}, allow_status=(404,))
+        if response.status_code == 404:
+            raise ValueError(f"深交所没有 {digits} 在 {day} 的申赎清单（非交易日 / 当天还没发布 / 不是 ETF）")
+        names = {"code": "UnderlyingSecurityID", "name": "UnderlyingSymbol", "quantity": "ComponentShare",
+                 "flag": "SubstituteFlag", "premium": "PremiumRatio", "discount": "DiscountRatio",
+                 "creation": "CreationCashSubstitute", "redemption": "RedemptionCashSubstitute"}
+        id_field, cash_field, count_field = "SecurityID", "EstimateCashComponent", "TotalRecordNum"  # RecordNum 只数深市成分
+    try:
+        root = ElementTree.fromstring(response.content)
+    except ElementTree.ParseError as exc:
+        if exchange == "sh" and b'"success":"false"' in response.content:
+            # 代码不存在和上交所真的繁忙，回的是同一句「系统繁忙」；拿一只肯定有的来区分
+            if digits != "510300":
+                etf_pcf("510300")                                 # 也取不到就从这里抛 RuntimeError
+                again = _v39_http(url, params={"fundCode": digits}, headers={"Referer": "https://www.sse.com.cn/"})
+                if b'"success":"false"' in again.content:         # 来源好着、这只两次都没有
+                    raise ValueError(f"上交所没有 {digits} 的申赎清单（不是 ETF 或已终止）") from exc
+        raise RuntimeError(f"{digits} 申赎清单不是有效的 XML，来源可能繁忙或格式已变") from exc
+    head = _pcf_fields(root)
+    if head[id_field] != digits:
+        raise RuntimeError(f"交易所返回的是 {head[id_field]} 的申赎清单，不是 {digits}")
+    if exchange == "sz" and head["TradingDay"] != day:
+        raise RuntimeError(f"深交所 {day} 的文件里写的是 {head['TradingDay']} 的清单")
+    if want and head["TradingDay"] != want:
+        raise ValueError(f"{digits} 当前清单是 {head['TradingDay']} 的，不是 {want}（沪市没有历史清单）")
+    parts = [_pcf_fields(node) for node in root.iter() if node.tag.split("}")[-1] == "Component"]
+    if len(parts) != _v39_count(head[count_field], "申赎清单成分数"):
+        raise RuntimeError(f"{digits} 申赎清单应有 {head[count_field]} 只成分，实际 {len(parts)} 只")
+    shared = {"etf_code": exchange + digits, "trading_day": _v39_src_date(head["TradingDay"]),
+              "creation_unit": _v39_req_num(head["CreationRedemptionUnit"], "最小申赎单位"),
+              "nav": _v39_num(head.get("NAV")), "nav_per_cu": _v39_num(head.get("NAVperCU")),
+              "estimated_cash": _v39_num(head.get(cash_field))}
+    rows = [{**shared, "code": p[names["code"]], "name": p[names["name"]], "quantity": _v39_num(p.get(names["quantity"])),
+             "substitute_flag": p[names["flag"]], "substitute_rule": _PCF_FLAGS.get(p[names["flag"]]),
+             "premium_ratio": _v39_num(p.get(names["premium"])), "discount_ratio": _v39_num(p.get(names["discount"])),
+             "creation_cash": _v39_num(p.get(names["creation"])), "redemption_cash": _v39_num(p.get(names["redemption"])),
+             "is_cash_row": p[names["name"]] == "申赎现金"} for p in parts]
+    return _v39_frame(rows, "sse" if exchange == "sh" else "szse", response.url,
+                      None if rows else [*shared, "code", "name", "quantity", "substitute_flag", "substitute_rule",
+                                         "premium_ratio", "discount_ratio", "creation_cash", "redemption_cash",
+                                         "is_cash_row"])
+```
+<!-- v311-etf-pcf:end -->
+
+```python
+basket = etf_pcf("510300")                       # 沪市：当前清单
+old = etf_pcf("159919", "2026-12-11")            # 深市：指定交易日
+```
+
 ---
 
 ## Layer 5: 新闻层
@@ -4384,6 +4772,55 @@ def _st_list_baostock(reason):
 ```python
 st = st_stock_list()
 print(st.attrs["coverage"], len(st), st.st_type.value_counts().to_dict())
+```
+
+### 6.9 停复牌 — 某天停牌的股票（V3.11.0 新增）
+
+起止时间、停牌期限、原因、预计复牌日，沪深北都有，可以查过去的日期（实测到 2020-01-06）。东财数据中心，走 `em_get()` 限流。
+2026-12-14 实测 4 只，与 §1.8 快照里标停牌的 4 只一致；越早的日期越慢（2024 年初约 5 秒、2020 年初约 11 秒）。
+
+<!-- v311-suspension:start -->
+```python
+from datetime import datetime, timedelta, timezone
+
+
+@_v39_contract
+def suspension_list(date=None):
+    """某天处于停牌状态的沪深北股票：起止时间、停牌期限、原因、预计复牌日。默认今天。
+
+    来源给的是「到那天还没结束的全部停牌」，会夹带以后才开始停的，这里按日期筛掉；所以查越早的日期要翻的页越多
+    （2020 年约 2,100 条、11 秒）。expected_resume 为 None 表示没给复牌日（重组、连续停牌常见）。没有停牌时返回空表。
+    """
+    day = _v39_date(date) if date else datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+    report = "RPT_CUSTOM_SUSPEND_DATA_INTERFACE"
+    records = _em_datacenter_strict(report, f"(MARKET=\"全部\")(DATETIME='{day}')",
+                                    "SUSPEND_START_DATE,SECURITY_CODE", "-1,1", max_rows=50000)
+    if len(records) >= 50000:
+        raise RuntimeError("东财停复牌超过 50,000 条，结果会被截断")
+    rows, seen = [], set()
+    for rec in records:
+        begin, finish = _em_day(rec["SUSPEND_START_DATE"]), _em_day(rec["SUSPEND_END_TIME"])
+        if begin is None:
+            raise RuntimeError(f"东财停复牌 {rec['SECURITY_CODE']} 没有停牌开始日期")
+        key = (rec["SECUCODE"], rec["SUSPEND_START_TIME"], rec["SUSPEND_END_TIME"])
+        if key in seen:
+            raise RuntimeError(f"东财停复牌 {rec['SECUCODE']} 出现两次，翻页结果不可信")
+        seen.add(key)
+        if begin > day or (finish is not None and finish < day):
+            continue
+        rows.append({"date": day, "code": rec["SECURITY_CODE"], "name": rec["SECURITY_NAME_ABBR"],
+                     "market": rec["TRADE_MARKET"], "suspend_from": rec["SUSPEND_START_TIME"],
+                     "suspend_to": rec["SUSPEND_END_TIME"], "duration": rec["SUSPEND_EXPIRE"],
+                     "reason": rec["SUSPEND_REASON"], "expected_resume": _em_day(rec["PREDICT_RESUME_DATE"])})
+    return _v39_frame(rows, "eastmoney", DATACENTER_URL + "?reportName=" + report,
+                      ["date", "code", "name", "market", "suspend_from", "suspend_to", "duration", "reason",
+                       "expected_resume"])
+```
+<!-- v311-suspension:end -->
+
+```python
+halted = suspension_list()                       # 今天
+past = suspension_list("2026-12-01")             # 过去某天
 ```
 
 ---
@@ -5745,6 +6182,305 @@ lpr = lpr_history()
 cal = macro_calendar("2026-09-21", country="中国", min_importance=3)
 ```
 
+### 11.7 国家统计局数据库 — CPI / PPI / 工业 / 社零 / M2 / GDP……（V3.11.0 新增）
+
+统计局新版「国家数据」网站的官方接口，全国口径、零鉴权。常用的 10 组给了名字，其余的用 `nbs_catalog()` 一级级往下找。
+
+| `indicator` | 内容 | 频率 / 最早（实测） |
+|---|---|---|
+| `cpi` | 居民消费价格指数及八大类（上年同月 = 100） | 月 / 1998-01 |
+| `ppi` | 工业生产者出厂价格指数（上年同月 = 100） | 月 / 1993-01 |
+| `industrial` | 规上工业增加值同比、累计增长 | 月 / 1998-07 |
+| `retail` | 社会消费品零售总额 | 月 / 1990-01 |
+| `fixed_investment` | 固定资产投资、民间投资累计增长 | 月 / 1998-02 |
+| `unemployment` | 城镇调查失业率（含分年龄） | 月 / 2018-01 |
+| `money_supply` | M2 / M1 / M0 期末值与同比 | 月 / 1999-12 |
+| `trade` | 进出口总值（千美元）与同比 | 月 / 1995-01 |
+| `gdp` / `gdp_growth` | GDP 及分行业增加值（亿元）/ 同比指数（上年同期 = 100） | 季 / 1992Q1、1993Q1 |
+
+> - 返回长表：`period` / `indicator` / `value` / `unit` / `table`，要宽表自己 `pivot`。没发布的期不返回（接口会给空值行，已跳过）。
+> - **CPI / PPI 是指数不是涨幅**：100.6 = 同比涨 0.6%。分类口径每五年换一次，`cpi` 会自动把四段目录拼起来，但分类名跨段不完全相同。
+> - 每年 1、2 月的工业、社零、投资统计局只发累计值，当月值缺是正常的。统计局会修订历史数，取到的是当前版本，不是当时首发的数。
+> - 一次约 5 秒（要先走目录），CPI 跨段约 14 秒；别并发。PMI 仍用 §11.2（带大中小型企业分档）。
+
+<!-- v311-nbs:start -->
+```python
+import json
+from datetime import datetime, timedelta, timezone
+
+NBS_BASE = "https://data.stats.gov.cn/dg/website/publicrelease/web/external"
+_NBS_HEADERS = {"Referer": "https://data.stats.gov.cn/dg/website/page.html", "Content-Type": "application/json"}
+_NBS_FREQ = {"month": (1, "MM"), "quarter": (2, "SS"), "year": (3, "YY")}
+# 常用指标 → (频率, 目录路径)。最后一级按「开头相同」匹配：CPI 的目录按基期拆成四段，要一起取才是完整历史
+NBS_PRESETS = {
+    "cpi": ("month", ["价格指数", "居民消费价格分类指数(上年同月=100)", "全国居民消费价格分类指数(上年同月=100)"]),
+    "ppi": ("month", ["价格指数", "工业生产者出厂价格分类指数", "工业生产者出厂价格指数(上年同月=100)"]),
+    "industrial": ("month", ["工业", "规上工业增加值增长速度"]),
+    "retail": ("month", ["国内贸易", "社会消费品零售总额"]),
+    "fixed_investment": ("month", ["固定资产投资(不含农户)", "固定资产投资概况"]),
+    "unemployment": ("month", ["城镇调查失业率", "城镇调查失业率"]),
+    "money_supply": ("month", ["金融", "货币供应量"]),
+    "trade": ("month", ["对外经济", "货物进出口总额"]),
+    "gdp": ("quarter", ["国民经济核算", "国内生产总值(现价)"]),
+    "gdp_growth": ("quarter", ["国民经济核算", "国内生产总值指数"]),
+}
+
+
+def _nbs_name(text):
+    """目录名里夹着不规则空格和全半角括号，比较前统一。"""
+    return re.sub(r"\s+", "", str(text)).replace("（", "(").replace("）", ")")
+
+
+def _nbs_call(path, params=None, body=None):
+    response = _v39_http(NBS_BASE + path, params=params, headers=_NBS_HEADERS, timeout=(10, 60),
+                         method="POST" if body is not None else "GET",
+                         data=json.dumps(body) if body is not None else None)
+    payload = _v39_json(response)
+    if not isinstance(payload, dict) or payload.get("success") is not True or payload.get("data") is None:   # 没有数据时是空列表，不是 null
+        raise RuntimeError(f"国家统计局返回错误: {str(payload)[:160]}")
+    return payload["data"]
+
+
+def _nbs_children(pid, freq):
+    return _v39_rows(_nbs_call("/new/queryIndexTreeAsync", {"pid": pid, "code": _NBS_FREQ[freq][0]}), "统计局目录")
+
+
+def _nbs_leaf(node):
+    if not isinstance(node["isLeaf"], bool):
+        raise RuntimeError(f"统计局目录的 isLeaf 不再是布尔值: {node['isLeaf']!r}")
+    return node["isLeaf"]
+
+
+def _nbs_locate(path, freq):
+    """按名字走目录，返回 (根 id, 最后一级匹配到的节点列表)。"""
+    roots = _nbs_children("", freq)
+    if not roots:
+        raise RuntimeError("国家统计局目录是空的")
+    root, nodes = roots[0]["_id"], [roots[0]]
+    for depth, name in enumerate(path):
+        children = _nbs_children(nodes[0]["_id"], freq)
+        want = _nbs_name(name)
+        nodes = [c for c in children if _nbs_name(c["name"]) == want]
+        if not nodes and depth == len(path) - 1:
+            nodes = [c for c in children if _nbs_name(c["name"]).startswith(want)]
+        if not nodes:
+            raise ValueError(f"统计局目录里没有「{name}」；这一级有: " + " / ".join(_nbs_name(c["name"]) for c in children))
+    return root, nodes
+
+
+@_v39_contract
+def nbs_catalog(path=(), freq="month"):
+    """浏览国家统计局数据目录：返回 path 这一级下面的条目名（is_leaf=True 的可以交给 nbs_data 取数）。"""
+    if freq not in _NBS_FREQ:
+        raise ValueError("freq 只能是 month / quarter / year")
+    _, nodes = _nbs_locate(list(path), freq)
+    rows = [{"name": _nbs_name(c["name"]), "is_leaf": _nbs_leaf(c)}
+            for node in nodes for c in _nbs_children(node["_id"], freq)]
+    return _v39_frame(rows, "nbs", NBS_BASE + "/new/queryIndexTreeAsync", ["name", "is_leaf"])
+
+
+def _nbs_period(value, freq):
+    """'2026' / '2026-11' / '2026Q3' → (接口的期码, 可比较的 6 位数字)。"""
+    text = str(value).strip().upper()
+    suffix = _NBS_FREQ[freq][1]
+    if freq == "year":
+        match = re.fullmatch(r"([0-9]{4})", text)
+        if match:
+            return text + suffix
+    elif freq == "quarter":
+        match = re.fullmatch(r"([0-9]{4})-?Q([1-4])", text)
+        if match:
+            return f"{match.group(1)}0{match.group(2)}{suffix}"
+    else:
+        match = re.fullmatch(r"([0-9]{4})-?(0[1-9]|1[0-2])", text)
+        if match:
+            return match.group(1) + match.group(2) + suffix
+    raise ValueError(f"{value!r} 不是 {freq} 的写法：月 '2026-11'、季 '2026Q3'、年 '2026'")
+
+
+@_v39_contract
+def nbs_data(indicator, start, end=None, freq=None):
+    """国家统计局数据库（官方，全国口径）：CPI / PPI / 工业 / 社零 / 投资 / 失业率 / M2 / 进出口 / GDP，以及目录里的任意指标。
+
+    indicator: NBS_PRESETS 里的名字（'cpi' 'ppi' 'industrial' 'retail' 'fixed_investment' 'unemployment'
+               'money_supply' 'trade' 'gdp' 'gdp_growth'），或 nbs_catalog() 一级级查到的目录路径列表（须同时给 freq）。
+    start / end: 月 '2025-01'、季 '2025Q1'、年 '2020'；end 默认到今年底。
+    返回长表：period / indicator / value / unit / table。还没发布的期不返回；一期都没有抛 ValueError。
+    CPI、PPI 是「上年同月 = 100」的指数，100.6 表示同比涨 0.6%；统计局每年 1、2 月的工业和社零只发累计值。
+    """
+    if isinstance(indicator, str):
+        if indicator not in NBS_PRESETS:
+            raise ValueError("indicator 只能是 " + " / ".join(NBS_PRESETS) + "，或目录路径列表")
+        preset_freq, path = NBS_PRESETS[indicator]
+        if freq not in (None, preset_freq):
+            raise ValueError(f"{indicator} 是 {preset_freq} 数据")
+        freq = preset_freq
+    else:
+        path = list(indicator)
+        if freq not in _NBS_FREQ or not path:
+            raise ValueError("传目录路径时要同时给 freq：month / quarter / year")
+    this_year = datetime.now(timezone(timedelta(hours=8))).year
+    first = _nbs_period(start, freq)
+    last = _nbs_period(end if end else {"month": f"{this_year}-12", "quarter": f"{this_year}Q4",
+                                        "year": str(this_year)}[freq], freq)
+    if first > last:
+        raise ValueError("start 不能晚于 end")
+    root, nodes = _nbs_locate(path, freq)
+    rows = []
+    for node in nodes:
+        if not _nbs_leaf(node):
+            raise ValueError(f"「{_nbs_name(node['name'])}」下面还有分类，请用 nbs_catalog() 再往下选一级")
+        listing = _nbs_call("/new/queryIndicatorsByCid", {"cid": node["_id"], "dt": "", "name": ""})
+        ids = [item["_id"] for item in _v39_rows(listing.get("list") if isinstance(listing, dict) else None, "统计局指标")]
+        if not ids:
+            raise RuntimeError(f"统计局「{_nbs_name(node['name'])}」没有指标")
+        periods = _nbs_call("/stream/esData", body={
+            "cid": node["_id"], "indicatorIds": ids, "daCatalogId": "", "showType": "1", "rootId": root,
+            "das": [{"text": "全国", "value": "000000000000"}], "dts": [f"{first}-{last}"]})
+        for period in _v39_rows(periods, "统计局数据"):
+            stamp = str(period["code"])
+            if not re.fullmatch(r"[0-9]{4}([0-9]{2})?" + _NBS_FREQ[freq][1], stamp) or not first <= stamp <= last:
+                raise RuntimeError(f"统计局返回了请求区间以外的期 {stamp}")
+            label = {"month": f"{stamp[:4]}-{stamp[4:6]}", "quarter": f"{stamp[:4]}Q{stamp[5:6]}",
+                     "year": stamp[:4]}[freq]
+            if not isinstance(period["values"], list):           # 还没发布的期也给空列表或空值，不给 null
+                raise RuntimeError(f"统计局 {label} 的数据不是列表: {str(period['values'])[:80]}")
+            for cell in _v39_rows(period["values"], "统计局数据"):
+                value = _v39_num(cell["value"])
+                if value is not None:
+                    rows.append({"period": label, "indicator": _nbs_name(cell["i_showname"]), "value": value,
+                                 "unit": None if cell.get("du_name") in ("无", "", None) else cell["du_name"],
+                                 "table": _nbs_name(node["name"])})
+    if not rows:
+        raise ValueError(f"统计局在 {start}~{end or '现在'} 没有已发布的数据")
+    frame = _v39_frame(rows, "nbs", NBS_BASE + "/stream/esData")
+    if frame.duplicated(["period", "indicator", "table"]).any():
+        raise RuntimeError("统计局同一期同一指标出现两次，结果不可信")
+    return frame.sort_values(["period", "table", "indicator"]).reset_index(drop=True)
+```
+<!-- v311-nbs:end -->
+
+```python
+cpi = nbs_data("cpi", "2025-01")
+head = cpi[cpi.indicator == "居民消费价格指数(上年同月=100)"][["period", "value"]]
+gdp = nbs_data("gdp_growth", "2024Q1")
+nbs_catalog([], "year")                                        # 年度数据有哪些大类
+people = nbs_data(["人口", "总人口"], "2015", freq="year")     # 目录里的任意指标
+```
+
+### 11.8 人民币中间价与 Shibor — 外汇交易中心官方（V3.11.0 新增）
+
+`cny_central_parity()` 25 个货币对的中间价（实测 2006 年起可取）；`shibor_rates()` 隔夜到 1 年 8 档（2006-10 起，单位 %）。
+官网一次最多给一年，函数按 360 天自动切片。货币对照来源写法：`100JPY/CNY` 是 100 日元兑人民币，`CNY/KRW` 是 1 人民币兑韩元。
+
+<!-- v311-chinamoney:start -->
+```python
+from datetime import datetime, timedelta, timezone
+
+CHINAMONEY_API = "https://www.chinamoney.com.cn/ags/ms/"
+CNY_PAIRS = ("USD/CNY EUR/CNY 100JPY/CNY HKD/CNY GBP/CNY AUD/CNY NZD/CNY SGD/CNY CHF/CNY CAD/CNY CNY/MOP CNY/MYR "
+             "CNY/RUB CNY/ZAR CNY/KRW CNY/AED CNY/SAR CNY/HUF CNY/PLN CNY/DKK CNY/SEK CNY/NOK CNY/TRY CNY/MXN CNY/THB").split()
+_SHIBOR_TENORS = {"ON": "on", "1W": "1w", "2W": "2w", "1M": "1m", "3M": "3m", "6M": "6m", "9M": "9m", "1Y": "1y"}
+
+
+def _chinamoney_windows(start, end):
+    """货币网一次最多给一年：按 360 天切片。"""
+    first = datetime.strptime(_v39_date(start), "%Y-%m-%d").date()
+    last = (datetime.strptime(_v39_date(end), "%Y-%m-%d").date() if end
+            else datetime.now(timezone(timedelta(hours=8))).date())
+    if first > last:
+        raise ValueError("start 不能晚于 end")
+    while first <= last:
+        stop = min(first + timedelta(days=359), last)
+        yield first.isoformat(), stop.isoformat()
+        first = stop + timedelta(days=1)
+
+
+def _chinamoney_call(path, params, referer):
+    response = _v39_http(CHINAMONEY_API + path, params=params, headers={"Referer": referer},
+                         session=V39_RETRY_SESSION)
+    payload = _v39_json(response)
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, dict) or str((payload.get("head") or {}).get("rep_code")) != "200":
+        raise RuntimeError(f"货币网返回错误: {str(payload)[:160]}")
+    if data.get("flagMessage"):
+        raise RuntimeError(f"货币网拒绝了请求: {data['flagMessage']}")
+    return data, _v39_rows(payload.get("records"), "货币网 records")
+
+
+@_v39_contract
+def cny_central_parity(start, end=None, pairs=("USD/CNY", "EUR/CNY", "100JPY/CNY", "HKD/CNY")):
+    """人民币汇率中间价（外汇交易中心官方，每个交易日 9:15 公布）。返回长表 date / pair / rate。
+
+    pairs: 货币对，写法照来源：'USD/CNY'、'100JPY/CNY'（100 日元兑人民币）、'CNY/KRW'（1 人民币兑韩元）等共 25 个；
+           传 None 取全部。早年还没挂牌的货币对没有行。
+    """
+    wanted = list(pairs) if pairs is not None else None
+    if wanted is not None and (isinstance(pairs, str) or not wanted or not set(wanted) <= set(CNY_PAIRS)):
+        raise ValueError("pairs 要传货币对列表（取全部传 None），可选: " + " ".join(CNY_PAIRS))
+    rows, url = [], CHINAMONEY_API + "cm-u-bk-ccpr/CcprHisNew"
+    for begin, stop in _chinamoney_windows(start, end):
+        page, pages, total, records, columns = 1, 1, None, [], []
+        while page <= pages:
+            data, batch = _chinamoney_call("cm-u-bk-ccpr/CcprHisNew", {
+                "startDate": begin, "endDate": stop, "currency": ",".join(wanted or []), "pageNum": page,
+                "pageSize": 50}, "https://www.chinamoney.com.cn/chinese/bkccpr/")
+            size = (_v39_count(data["pageTotal"], "中间价页数"), _v39_count(data["total"], "中间价条数"))
+            if page > 1 and size != (pages, total):
+                raise RuntimeError(f"中间价翻页时总数从 {(pages, total)} 变成 {size}，请重试")
+            pages, total = size
+            labels = _v39_labels(data["searchlist"] if wanted else data["head"], "中间价货币对")
+            if (page > 1 and labels != columns) or (wanted and set(labels) != set(wanted)):
+                raise RuntimeError(f"中间价第 {page} 页的货币对是 {labels}，和请求或前一页不一致")
+            columns = labels
+            records.extend(batch)
+            page += 1
+        if len(records) != total:
+            raise RuntimeError(f"中间价 {begin}~{stop} 应有 {total} 天，实际 {len(records)} 天")
+        for rec in records:
+            day = _v39_src_date(rec["date"])
+            if not begin <= day <= stop or not isinstance(rec["values"], list) or len(rec["values"]) != len(columns):
+                raise RuntimeError(f"中间价行格式改变: {str(rec)[:120]}")
+            rows.extend({"date": day, "pair": pair, "rate": _v39_num(value)}
+                        for pair, value in zip(columns, rec["values"]) if _v39_num(value) is not None)
+    if not rows:
+        raise ValueError("所给区间没有人民币中间价（非交易日或太早）")
+    frame = _v39_frame(rows, "chinamoney", url).sort_values(["pair", "date"]).reset_index(drop=True)
+    if frame.duplicated(["date", "pair"]).any():
+        raise RuntimeError("人民币中间价同一天同一货币对出现两次")
+    return frame
+
+
+@_v39_contract
+def shibor_rates(start, end=None):
+    """上海银行间同业拆放利率 Shibor（官方，2006-10 起每个交易日 11:00 公布）：隔夜到 1 年共 8 档，单位 %。"""
+    rows, url = [], CHINAMONEY_API + "cm-u-bk-shibor/ShiborHis"
+    for begin, stop in _chinamoney_windows(start, end):
+        data, records = _chinamoney_call("cm-u-bk-shibor/ShiborHis", {"lang": "cn", "startDate": begin, "endDate": stop},
+                                      "https://www.chinamoney.com.cn/chinese/bkshibor/")
+        for key in ("total", "totalCount"):                  # 现在不分页、没有这两个字段；哪天改成分页就核对
+            if data.get(key) is not None and _v39_count(data[key], "Shibor 条数") != len(records):
+                raise RuntimeError(f"Shibor {begin}~{stop} 应有 {data[key]} 天，实际 {len(records)} 天")
+        for rec in records:
+            day = _v39_src_date(rec["showDateCN"])
+            if not begin <= day <= stop:
+                raise RuntimeError(f"Shibor 请求 {begin}~{stop} 却返回了 {day}")
+            rows.append({"date": day, **{dest: _v39_req_num(rec[src], f"Shibor {src}")
+                                         for src, dest in _SHIBOR_TENORS.items()}})
+    if not rows:
+        raise ValueError("所给区间没有 Shibor（非交易日，或早于 2006-10-08）")
+    frame = _v39_frame(rows, "chinamoney", url).sort_values("date").reset_index(drop=True)
+    if frame.duplicated(["date"]).any():
+        raise RuntimeError("Shibor 同一天出现两次")
+    return frame
+```
+<!-- v311-chinamoney:end -->
+
+```python
+usd = cny_central_parity("2024-01-01", pairs=["USD/CNY"])
+shibor = shibor_rates("2024-01-01")
+```
+
 ---
 
 ## Layer 12: 指数与交易日历（V3.8.0）
@@ -5966,6 +6702,103 @@ print(days.loc[days.is_open, "date"].tolist())
 [AKShare 国证](https://github.com/akfamily/akshare/blob/main/akshare/index/index_cni.py)、
 [Qlib 交易日历](https://github.com/microsoft/qlib/blob/main/scripts/data_collector/utils.py)。
 本实现直接读取官方文件/API，不调用上述项目的包装库。
+
+### 12.5 指数官方日线 — 中证 / 国证（V3.11.0 新增）
+
+编制方自己发的日线，覆盖行情软件里没有的策略、主题指数（如 `H30269` 红利低波、`932000` 中证 2000）。先执行共用 helper 代码块。
+`provider="csi"` 另带**滚动市盈率** `pe_ttm` 的逐日历史，沪深 300 从 2005 年起 5,000 多行一次取回。
+
+> - `pe_ttm` 对应官网的「滚动市盈率」（接口字段名叫 `peg`，官网自己的字段表里写的是滚动市盈率，和 PEG 无关）。它与 §12.3 的
+>   两种 PE 不是一个口径：2026-12-11 沪深 300 这里是 13.02，§12.3 是 13.71 / 15.02，别混着比。
+> - **国证的成交量额只算成分股**：深证成指这里是 500 只成分股合计，行情软件（含 §1.9）给的是深市全部股票，约为它的两倍或更多；价格完全一致。
+> - 国证当天的日线更新得晚：12-14 晚上 7 点还只到 12-11，中证当天就有。
+> - 2024 年以来逐日与 §1.9 比对（中证 714 个、国证 713 个共同交易日），沪深 300、中证 500、上证指数、深证成指、创业板指的开高低收全部一致。
+
+<!-- v311-index-daily:start -->
+```python
+from datetime import datetime, timedelta, timezone
+
+
+@_v39_contract
+def index_daily(index_code, start, end=None, provider="csi"):
+    """指数官方日线：中证指数公司（'csi'，沪深 300 / 中证系列 / 上证系列）或国证指数（'cni'，399xxx / 980xxx 等）。
+
+    返回 date / open / high / low / close / change_pct / volume（股）/ amount（元）/ pe_ttm。
+    两家官方单位不同，这里统一换算：中证给股和亿元，国证给万手和亿元。amount 因此只精确到百万元。
+    pe_ttm 只有中证给（官网字段名叫 peg，数值是滚动市盈率；早年和部分指数为空），国证恒为 None。
+    中证当天的数据要等收盘后才有；部分中证指数早年只有收盘价，开高低为 None。
+    ⚠️ 中证接口遇到起始日不是交易日时，会把下一个交易日的数据冒充成起始日那天多给一行（2026-12-14 实测，
+    起始日传周六 12-05 会多出一行「12-05」），本函数从更早的日期取起再裁掉，不会带出这一行。
+    """
+    if provider not in ("csi", "cni"):
+        raise ValueError("provider 只能是 csi（中证）或 cni（国证）")
+    code = str(index_code).strip().upper()
+    if not re.fullmatch(r"[0-9A-Z]{6}", code):
+        raise ValueError("index_code 要 6 位指数代码，例如 000300 / H30269 / 399001")
+    first = _v39_date(start)
+    last = _v39_date(end) if end else datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+    if first > last:
+        raise ValueError("start 不能晚于 end")
+    rows = []
+    if provider == "csi":
+        url = "https://www.csindex.com.cn/csindex-home/perf/index-perf"
+        earlier = (datetime.strptime(first, "%Y-%m-%d") - timedelta(days=15)).strftime("%Y%m%d")
+        payload = _v39_json(_v39_http(url, params={"indexCode": code, "startDate": earlier,
+                                                   "endDate": last.replace("-", "")},
+                                      headers={"Referer": "https://www.csindex.com.cn/"}))
+        if not isinstance(payload, dict) or str(payload.get("code")) != "200":
+            raise RuntimeError(f"中证指数返回错误: {str(payload)[:160]}")
+        for rec in _v39_rows(payload.get("data"), "中证指数日线"):
+            if rec["indexCode"] != code:
+                raise RuntimeError(f"中证返回了 {rec['indexCode']}，不是请求的 {code}")
+            amount = _v39_num(rec["tradingValue"])
+            rows.append({"date": _v39_src_date(rec["tradeDate"]), "name": rec["indexNameCn"],
+                         **{k: _v39_num(rec[k]) for k in ("open", "high", "low")},
+                         "close": _v39_req_num(rec["close"], "收盘"), "change_pct": _v39_num(rec["changePct"]),
+                         "volume": _v39_num(rec["tradingVol"]),
+                         "amount": None if amount is None else round(amount * 1e8, 2), "pe_ttm": _v39_num(rec["peg"])})
+    else:
+        url = "http://hq.cnindex.com.cn/market/market/getIndexDailyDataWithDataFormat"
+        payload = _v39_json(_v39_http(url, params={"indexCode": code, "startDate": first, "endDate": last,
+                                                   "frequency": "day"}, headers={"Referer": "http://www.cnindex.com.cn/"}))
+        data = payload.get("data") if isinstance(payload, dict) else None
+        if not isinstance(data, dict) or payload.get("code") != 200:
+            raise RuntimeError(f"国证指数返回错误: {str(payload)[:160]}")
+        fields = data.get("item")
+        if fields != ["timestamp", "current", "high", "open", "low", "close", "chg", "percent", "amount", "volume", "avg"]:
+            raise RuntimeError(f"国证指数日线的列改变: {fields}")
+        if data.get("indexCode") != code:
+            raise RuntimeError(f"国证返回了 {data.get('indexCode')}，不是请求的 {code}")
+        for values in data.get("data") or []:
+            if not isinstance(values, list) or len(values) != len(fields):
+                raise RuntimeError(f"国证指数日线行格式改变: {str(values)[:120]}")
+            rec = dict(zip(fields, values))
+            amount, volume = _v39_num(rec["amount"]), _v39_num(rec["volume"])
+            percent = rec["percent"]
+            rows.append({"date": _v39_src_date(rec["timestamp"]), "name": data.get("indexName"),
+                         **{k: _v39_num(rec[k]) for k in ("open", "high", "low")},
+                         "close": _v39_req_num(rec["close"], "收盘"),
+                         "change_pct": _v39_num(percent.rstrip("%") if isinstance(percent, str) else percent),
+                         "volume": None if volume is None else round(volume * 1e6),
+                         "amount": None if amount is None else round(amount * 1e8, 2), "pe_ttm": None})
+    rows = [r for r in rows if first <= r["date"] <= last]
+    if not rows:
+        raise ValueError(f"{'中证' if provider == 'csi' else '国证'}没有 {code} 在 {first}~{last} 的日线"
+                         "（代码不属于这家 / 区间内无交易日）")
+    frame = _v39_frame(rows, provider, url)
+    frame.insert(0, "code", code)
+    frame = frame.sort_values("date").reset_index(drop=True)
+    if frame.duplicated(["date"]).any():
+        raise RuntimeError("指数日线同一天出现两次")
+    return frame
+```
+<!-- v311-index-daily:end -->
+
+```python
+hs300 = index_daily("000300", "2005-01-01")                     # 带滚动市盈率历史
+low_vol = index_daily("H30269", "2024-01-01")
+sz = index_daily("399001", "2024-01-01", provider="cni")
+```
 
 ## Layer 13: 期货与大宗商品（V3.9.0 新增 · #49）
 
@@ -7407,6 +8240,212 @@ if holders:
     print(f"最新股东数: {holders[0]['holder_num']} 环比{holders[0]['change_ratio']}%")
 ```
 
+## Layer 16: 公募基金层（V3.11.0 新增）
+
+天天基金（东财旗下）公开接口，全部走 `em_get()` 限流。覆盖场外基金、ETF、LOF、QDII、FOF、货币基金。
+
+| 函数 | 拿什么 |
+|---|---|
+| `fund_list()` | 全部基金代码、简称、类型（约 3 万条，各份额分开） |
+| `fund_nav(code, start, end, limit)` | 历史净值、累计净值、日增长率、申赎状态、分红 |
+| `fund_holdings(code, year)` | 各季度末前十大重仓股（含港股、美股） |
+| `fund_rank(kind, sort, limit)` | 开放式基金业绩排行 |
+
+> - 净值每页固定 20 条、一页一秒：取最近 200 条约 12 秒，十年约两分钟。只要区间就传 `start` / `end`。
+> - **货币基金的 `nav` 列是每万份收益、`acc_nav` 列是七日年化**（`money_fund=True`），不是净值。
+> - ETF 的累计净值可能小于单位净值（份额折算造成，如 510300），不是错误。算长期收益要用分红和折算，别直接比单位净值。
+> - 持仓只有定期报告披露的前十大，季末后 15 个工作日左右才有；排行是过去的涨幅，不代表以后。
+> - ETF 的场内价格走 §1.9 / §1.2，一篮子成分走 §4.8，份额走 §4.7。
+
+<!-- v311-fund:start -->
+```python
+import json
+from datetime import datetime, timedelta, timezone
+from html import unescape
+
+FUND_REFERER = "https://fundf10.eastmoney.com/"
+FUND_RANK_TYPES = {"all": "all", "stock": "gp", "mixed": "hh", "bond": "zq", "index": "zs", "qdii": "qdii", "fof": "fof"}
+
+
+def _fund_get(url, params=None, referer=FUND_REFERER):
+    """天天基金（东财旗下）请求：同样走 em_get 限流。"""
+    try:
+        response = em_get(url, params=params, headers={"Referer": referer}, timeout=40)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        raise RuntimeError(f"天天基金请求失败: {type(exc).__name__}: {exc}") from exc
+    return response
+
+
+def _fund_code(code):
+    text = str(code).strip()
+    if not re.fullmatch(r"[0-9]{6}", text):
+        raise ValueError(f"基金代码要 6 位数字，收到 {code!r}")
+    return text
+
+
+@_v39_contract
+def fund_list():
+    """全部公募基金的代码、简称、类型（含已清盘以外的各份额，约 3 万条；文件约 3.5 MB）。"""
+    url = "https://fund.eastmoney.com/js/fundcode_search.js"
+    text = _fund_get(url).content.decode("utf-8-sig", "replace")
+    match = re.search(r"=\s*(\[.*\])\s*;?\s*$", text, re.S)
+    try:
+        data = json.loads(match.group(1)) if match else None
+    except ValueError:
+        data = None
+    if not data or not all(isinstance(r, list) and len(r) == 5 and re.fullmatch(r"[0-9]{6}", str(r[0])) for r in data):
+        raise RuntimeError("天天基金代码表格式改变")
+    if len({r[0] for r in data}) != len(data):
+        raise RuntimeError("天天基金代码表里有重复的代码")
+    return _v39_frame([{"code": r[0], "name": r[2], "type": r[3]} for r in data], "eastmoney", url)
+
+
+@_v39_contract
+def fund_nav(code, start=None, end=None, limit=200):
+    """公募基金历史净值（场外、ETF、LOF、货币基金都行），新的在前。
+
+    start / end 不给时取最近 limit 条；给了就取整个区间（来源每页固定 20 条，一页一秒，跨十年约两分钟）。
+    普通基金：nav 单位净值、acc_nav 累计净值、change_pct 日增长率。
+    货币基金（money_fund=True）：nav 列是每万份收益（元）、acc_nav 列是七日年化（%），不是净值，别拿去算收益率。
+    dividend 是当天的分红送配说明，没有为 None。
+    """
+    code = _fund_code(code)
+    limit = int(limit)
+    if limit < 1:
+        raise ValueError("limit 必须 ≥ 1")
+    begin, stop = _v39_date(start) if start else "", _v39_date(end) if end else ""
+    if begin and stop and begin > stop:
+        raise ValueError("start 不能晚于 end")
+    url, rows, page, total = "https://api.fund.eastmoney.com/f10/lsjz", [], 1, None
+    while total is None or len(rows) < total:
+        payload = _v39_json(_fund_get(url, {"fundCode": code, "pageIndex": page, "pageSize": 20,
+                                            "startDate": begin, "endDate": stop}))
+        if not isinstance(payload, dict) or payload.get("ErrCode") != 0 or not isinstance(payload.get("Data"), dict):
+            raise RuntimeError(f"天天基金净值返回错误: {str(payload)[:160]}")
+        count = _v39_count(payload["TotalCount"], "净值总条数")
+        if total is not None and count != total:
+            raise RuntimeError("翻页时净值总条数变了，请重试")
+        total, data = count, payload["Data"]
+        if total == 0:
+            raise ValueError(f"没有 {code} 的净值（代码不存在 / 区间内没有净值）")
+        batch = _v39_rows(data.get("LSJZList"), "净值")
+        if not batch:
+            raise RuntimeError(f"净值第 {page} 页是空的，应有 {total} 条、只拿到 {len(rows)} 条")
+        if rows and (data.get("SYType") == "每万份收益") != money:
+            raise RuntimeError("翻页时净值的收益类型变了，请重试")
+        money = data.get("SYType") == "每万份收益"
+        for rec in batch:
+            day = _v39_src_date(rec["FSRQ"])
+            if (rows and day >= rows[-1]["date"]) or (begin and day < begin) or (stop and day > stop):
+                raise RuntimeError(f"净值日期 {day} 重复、乱序或不在请求区间里，结果不可信")
+            rows.append({"code": code, "date": day, "nav": _v39_num(rec["DWJZ"]), "acc_nav": _v39_num(rec["LJJZ"]),
+                         "change_pct": _v39_num(rec["JZZZL"]), "purchase": rec["SGZT"], "redeem": rec["SHZT"],
+                         "dividend": rec.get("FHSP") or None, "money_fund": money})
+        if len(rows) > total:
+            raise RuntimeError(f"净值应有 {total} 条，实际 {len(rows)} 条")
+        if not begin and not stop and len(rows) >= limit:
+            rows = rows[:limit]
+            break
+        page += 1
+    else:
+        if len(rows) != total:
+            raise RuntimeError(f"净值应有 {total} 条，实际 {len(rows)} 条")
+    return _v39_frame(rows, "eastmoney", url)
+
+
+@_v39_contract
+def fund_holdings(code, year):
+    """公募基金某一年各季度末的前十大重仓股：占净值比例 %、持股数（万股）、市值（万元）。
+
+    港股、美股也在里面（market 列是东财的市场号：1 沪、0 深北、116 港、105/106/107 美）。
+    债券型、货币型基金没有股票持仓，返回空表。只有定期报告披露的前十大，不是完整持仓。
+    """
+    code, year = _fund_code(code), int(year)
+    url = "https://fundf10.eastmoney.com/FundArchivesDatas.aspx"
+    text = _fund_get(url, {"type": "jjcc", "code": code, "topline": 10, "year": year, "month": ""}
+                     ).content.decode("utf-8", "replace")
+    match = re.search(r'content:"(.*)",arryear:\[([0-9,]*)\],curyear:([0-9]+)', text, re.S)
+    if not match:
+        raise RuntimeError("天天基金持仓页格式改变")
+    rows = []
+    if match.group(1) and int(match.group(3)) != year:
+        raise ValueError(f"{code} 没有 {year} 年的持仓（来源给的是 {match.group(3)} 年）")
+    boxes = re.split(r"<div class=['\"]boxitem", match.group(1))[1:]
+    if match.group(1).strip() and not boxes:
+        raise RuntimeError(f"天天基金 {code} 的持仓页有内容却没有认出季度，格式可能已变")
+    for box in boxes:
+        stamp = re.search(r"截止至：<font[^>]*>([0-9-]+)<", box)
+        head = [re.sub(r"<[^>]+>", "", h) for h in re.findall(r"<th[^>]*>(.*?)</th>", box, re.S)]
+        if not stamp or head[:3] != ["序号", "股票代码", "股票名称"] or [h[:3] for h in head[-3:]] != ["占净值", "持股数", "持仓市"]:
+            raise RuntimeError(f"天天基金持仓表头改变: {head}")
+        if not re.fullmatch(rf"{year}-(03-31|06-30|09-30|12-31)", stamp.group(1)):
+            raise RuntimeError(f"天天基金持仓的报告日 {stamp.group(1)} 不是 {year} 年的季末")
+        lines = re.findall(r"<tr[^>]*>\s*<td[^>]*>(.*?)</tr>", box, re.S)
+        if not lines:
+            raise RuntimeError(f"天天基金 {code} 有 {stamp.group(1)} 的持仓表头却没有读到行，格式可能已变")
+        for rank, line in enumerate(lines, 1):
+            cells = ["" if "<td" not in "<td>" + c else re.sub(r"<[^>]+>", "", c).strip()
+                     for c in re.split(r"</td>\s*<td[^>]*>", line)]
+            market = re.search(r"/unify/r/([0-9]+)\.", line)
+            if len(cells) != len(head) or _v39_count(cells[0], "序号") != rank:
+                raise RuntimeError(f"天天基金持仓行的列数或序号不对: {cells}")
+            rows.append({"fund": code, "report_date": _v39_src_date(stamp.group(1)), "rank": rank,
+                         "code": cells[1], "name": unescape(cells[2]), "market": market.group(1) if market else None,
+                         "pct_of_nav": _v39_num(cells[-3].rstrip("%")), "shares_wan": _v39_num(cells[-2]),
+                         "value_wan": _v39_num(cells[-1])})
+    return _v39_frame(rows, "eastmoney", url, None if rows else
+                      ["fund", "report_date", "rank", "code", "name", "market", "pct_of_nav", "shares_wan", "value_wan"])
+
+
+@_v39_contract
+def fund_rank(kind="all", sort="1y", limit=100):
+    """开放式基金业绩排行。kind: all / stock / mixed / bond / index / qdii / fof；sort: 1d 1w 1m 3m 6m 1y 2y 3y ytd since。
+
+    涨幅都是百分数，按历史净值算，不代表以后；不含货币基金和部分场内基金。
+    """
+    sorts = {"1d": "rzdf", "1w": "zzf", "1m": "1yzf", "3m": "3yzf", "6m": "6yzf", "1y": "1nzf", "2y": "2nzf",
+             "3y": "3nzf", "ytd": "jnzf", "since": "lnzf"}
+    if kind not in FUND_RANK_TYPES or sort not in sorts:
+        raise ValueError(f"kind 只能是 {' / '.join(FUND_RANK_TYPES)}；sort 只能是 {' / '.join(sorts)}")
+    if not 1 <= int(limit) <= 500:
+        raise ValueError("limit 范围 1–500")
+    today = datetime.now(timezone(timedelta(hours=8))).date()
+    url = "https://fund.eastmoney.com/data/rankhandler.aspx"
+    text = _fund_get(url, {"op": "ph", "dt": "kf", "ft": FUND_RANK_TYPES[kind], "rs": "", "gs": 0, "sc": sorts[sort],
+                           "st": "desc", "sd": (today - timedelta(days=365)).isoformat(), "ed": today.isoformat(),
+                           "qdii": "", "tabSubtype": ",,,,,", "pi": 1, "pn": int(limit), "dx": 1},
+                     "https://fund.eastmoney.com/data/fundranking.html").content.decode("utf-8", "replace")
+    match = re.search(r"datas:(\[.*?\]),allRecords:([0-9]+)", text, re.S)
+    if not match:
+        raise RuntimeError(f"天天基金排行格式改变: {text[:160]}")
+    names = ("nav", "acc_nav", "chg_1d", "chg_1w", "chg_1m", "chg_3m", "chg_6m", "chg_1y", "chg_2y", "chg_3y", "chg_ytd", "chg_since")
+    try:
+        lines = json.loads(match.group(1))
+    except ValueError as exc:
+        raise RuntimeError("天天基金排行不是有效的 JSON，格式可能已变") from exc
+    rows = []
+    for line in lines:
+        cells = line.split(",")
+        if len(cells) < 17 or not re.fullmatch(r"[0-9]{6}", cells[0]):
+            raise RuntimeError(f"天天基金排行行格式改变: {line[:120]}")
+        rows.append({"code": cells[0], "name": cells[1], "date": _v39_src_date(cells[3]) if cells[3] else None,
+                     **{k: _v39_num(v) for k, v in zip(names, cells[4:16])}, "established": cells[16] or None})
+    if len(rows) != min(int(limit), _v39_count(match.group(2), "排行总数")):
+        raise RuntimeError(f"天天基金排行应有 {min(int(limit), int(match.group(2)))} 条，实际 {len(rows)} 条")
+    if len({r["code"] for r in rows}) != len(rows):
+        raise RuntimeError("天天基金排行里有重复的代码")
+    return _v39_frame(rows, "eastmoney", url)
+```
+<!-- v311-fund:end -->
+
+```python
+funds = fund_list()
+nav = fund_nav("110011", start="2026-01-01")
+top10 = fund_holdings("110011", 2026)
+best = fund_rank("index", "1y", 50)
+```
+
 ---
 
 ## 官方两融与北交所行情备胎（V3.8.0）
@@ -7456,14 +8495,19 @@ def margin_trading_backup(trade_date, exchange, code=None):
         code = _official_margin_code(code, exchange)
     if exchange == "SH":
         url = "https://query.sse.com.cn/marketdata/tradedata/queryMargin.do"
-        response = _official_get(url, {
-            "isPagination": "true", "tabType": "mxtype", "detailsDate": trade_date.replace("-", ""),
-            "pageHelp.pageSize": 5000, "pageHelp.pageNo": 1, "pageHelp.beginPage": 1,
-            "pageHelp.cacheSize": 1, "pageHelp.endPage": 1,
-        }, "https://www.sse.com.cn/")
-        page = response.json().get("pageHelp") or {}
-        data = page.get("data")
-        if not isinstance(data, list) or not data or len(data) != _official_total(page.get("total")):
+        data, total, page_no = [], None, 1
+        while total is None or len(data) < total:            # 来源一页最多给 2,000 条，pageSize 写再大也一样
+            response = _official_get(url, {
+                "isPagination": "true", "tabType": "mxtype", "detailsDate": trade_date.replace("-", ""),
+                "pageHelp.pageSize": 2000, "pageHelp.pageNo": page_no, "pageHelp.beginPage": page_no,
+                "pageHelp.cacheSize": 1, "pageHelp.endPage": page_no,
+            }, "https://www.sse.com.cn/")
+            page = response.json().get("pageHelp") or {}
+            batch, count = page.get("data"), _official_total(page.get("total"))
+            if not isinstance(batch, list) or not batch or (total is not None and count != total):
+                raise RuntimeError("上交所该日数据未发布或分页不完整")
+            data, total, page_no = data + batch, count, page_no + 1
+        if len(data) != total:
             raise RuntimeError("上交所该日数据未发布或分页不完整")
         fields = {"rzye": "margin_balance", "rzmre": "margin_buy", "rqylje": "short_balance",
                   "rqyl": "short_volume", "rqmcl": "short_sell_volume"}
@@ -7607,11 +8651,16 @@ bj_quote = bse_quote_backup("2026-09-04", code="920021")
 | 32 | **中金所** (HTTP，V3.9) | 股指 / 国债期货 + 股指期权日行情 + 持仓排名 | 官方源 | 零鉴权，避免高频请求 |
 | 33 | **广期所** (HTTP，V3.9) | 工业硅 / 碳酸锂等期货期权日行情 | 官方源 | 零鉴权，避免高频请求 |
 | 34 | **上金所** (HTTP，V3.9) | 黄金 / 白银 / 铂金现货日线 | 官方源 | 零鉴权，避免高频请求 |
+| 35 | **同花顺行情站** (HTTP，V3.11) | K 线：沪深北个股 / 指数 / ETF / 可转债，带成交额（§1.9） | 2026-12-14 与上交所官方、腾讯逐根比对 | 零鉴权，避免高频请求 |
+| 36 | **天天基金** (HTTP，V3.11) | 公募基金代码表 / 净值 / 重仓股 / 排行（Layer 16） | 稳定 | 东财旗下，走 `em_get()` 限流 |
+| 37 | **通达信数据中心** (HTTP，V3.11，备胎) | 全市场大宗、个股龙虎榜席位 | 2026-12-14 与东财、上交所比对一致 | 零鉴权，避免高频请求 |
 
 > V3.9 复用的已有来源不重复计数：腾讯（§1.2 K 线）、新浪（§2.4 研报、§13.4 实时期货、§13.5 A50）、
 > 东财（§6.8 ST 名单、§11.5 LPR、Layer 14 事件驱动、Layer 15 可转债）、上交所 / 深交所（§4.7 ETF 份额）。
 > 上证e互动虽由上交所运营，但域名和接口独立，单列为第 26 个来源。
 > V3.10 的 §1.4 腾讯逐笔、§13.7 新浪期货日 K 同样复用已有来源，来源数不变。
+> V3.11 复用的已有来源同样不重复计数：腾讯（§1.8 与三个备胎）、东财（§6.9）、国家统计局（§11.7 数据库，与 §11.2 新闻稿是两个接口）、
+> 中国货币网（§11.8）、中证 / 国证（§12.5）、上交所 / 深交所（§4.8、`sse_daily_kline`）、财联社（涨停池）。
 > 大商所官网有反爬，未接入；大商所品种的逐日 K 线用 §13.7、实时价用 §13.4（均为新浪）。
 
 **原则：** 行情走腾讯（§1.2 K 线、§1.4 逐笔）+ 通达信官网盘后包，mootdx 只用于财务 / F10（#52）；研报走东财+iwencai，新浪作第二来源；资金面走东财 datacenter+push2，**信号层走同花顺+百度+东财直连接口**；期货、利率、黄金走交易所与官方机构。除 mootdx / baostock 两个 TCP 客户端外全部直连 HTTP。
@@ -7622,19 +8671,24 @@ bj_quote = bse_quote_backup("2026-09-04", code="920021")
 
 ## 备用源速查 & 降级策略（东财/主源被封时用）
 
-**何时用：** 主源报错 403/连接重置（东财 IP 级风控）、返回空、或需权威一手数据交叉验证时。**东财系接口共用同一风控面，某台住宅 IP 被封会成片失联**——下表列出部分核心数据的备胎（不同域名、不同风控面；打板/期权/舆情/事件驱动/可转债暂无独立备胎）。既有备胎的验证记录为 2026-07-11；两融与北交所备胎在 2026-09-05 跑通真实数据；V3.9 的研报备胎与改过主源的 K 线行在 2026-09-20 实测。历史验证不代表今天全部接口仍然可用。
+**何时用：** 主源报错 403/连接重置（东财 IP 级风控）、返回空、或需权威一手数据交叉验证时。**东财系接口共用同一风控面，某台住宅 IP 被封会成片失联**——下表列出部分核心数据的备胎（不同域名、不同风控面；期权/舆情/事件驱动/可转债暂无独立备胎）。既有备胎的验证记录为 2026-07-11；两融与北交所备胎在 2026-09-05 跑通真实数据；V3.9 的研报备胎与改过主源的 K 线行在 2026-09-20 实测；V3.11 的七个备胎在 2026-12-14 实测。历史验证不代表今天全部接口仍然可用。
 
 | 数据类型 | 主源(本 skill) | 独立备胎 | 备胎端点 / 说明 |
 |---|---|---|---|
 | 实时行情+五档 | 腾讯（mootdx 盘口 #52 失效） | 交易所官方 | 沪 `yunhq.sse.com.cn:32041/v1/sh1/snap/{code}`、深 `szse.cn/api/market/ssjjhq/getTimeData?marketId=1&code={code}`；北 `bse_quote_backup(date, code)` 是当前快照，盘中延迟未标定 |
 | 融资融券 | 东财 datacenter | 上交所/深交所官方 | `margin_trading_backup(date, "SH"/"SZ", code=None)`，按交易所分别取；上交所融券余额金额可能为空 |
-| K线(全历史) | 腾讯 §1.2 / 百度 | 同花顺 | `d.10jqka.com.cn/v6/line/hs_{code}/01/last.js`（01日/11周/21月/30/60分；2001至今；JSONP剥壳） |
+| K线(全历史) | 腾讯 §1.2 / 百度 | 同花顺 §1.9 / 上交所官方 | `ths_kline()`（复权 / 不复权都有，含北交所）；`sse_daily_kline()`（不复权，不含北交所）；旧接口 `d.10jqka.com.cn/v6/line/hs_{code}/01/last.js` |
 | K线(当日全市场) | 通达信盘后包 §1.3 | 腾讯 §1.2 逐只取 | 盘后包实测 2022-01-04、2023-01-03 可取（2021-01-04 已 404），取不到的日期逐只走 §1.2 |
-| K线(分钟) | 腾讯 §1.2（m1~m60，≤320根） | 同花顺 | 同上一行，只有 30 / 60 分钟；1 / 5 / 15 分钟在 mootdx 恢复前暂无独立备胎 |
+| K线(分钟) | 腾讯 §1.2（m1~m60，≤320根） | 同花顺 §1.9 | `ths_kline(period='m1'…'m60')`：m1 约近两个月，其余约近 10 个月，带成交额 |
 | 逐笔成交 | 腾讯 §1.4（只有当日；mootdx 逐笔 #52 失效） | 暂无 | 新浪 `CN_Bill.GetBillList` 只返回大单，不是全部成交，不能当备胎 |
 | 研报列表 | 东财 reportapi | 新浪 §2.4 | `sina_research_reports()`：只有标题/类型/机构/研究员/日期，无评级与目标价 |
-| 龙虎榜 | 东财 datacenter | 沪深交易所官方 | `dragon_tiger_backup()`（见下，含营业部席位） |
-| 个股资金流 | 东财 push2 | 新浪 | `fund_flow_backup()`（见下，日度四档单净额） |
+| 龙虎榜 | 东财 datacenter | 沪深交易所官方 / 通达信数据中心 | `dragon_tiger_backup()`（按天，沪市是原文）；`dragon_tiger_tdx()`（按个股，席位已结构化） |
+| 个股资金流 | 东财 push2 | 新浪 / 腾讯 | `fund_flow_backup()`（日度四档单净额）；`fund_flow_tencent()`（近 50 日主力净流入，各家分档不同） |
+| 板块涨跌 / 板块资金流 | 东财 push2（§3.7 / §3.8） | 腾讯 | `board_rank_tencent()`：申万一二级行业 / 概念 / 地域 |
+| 个股所属板块 | 东财（§3.3） | 腾讯 | `stock_boards_tencent()` |
+| 涨停 / 连板 / 炸板 / 跌停池 | 东财（§8.1） | 财联社 | `limit_pool_cls()`：只有最近一个交易日，含 ST，带涨停原因 |
+| 大宗交易 | 东财 datacenter | 通达信数据中心 | `block_trade_tdx(date)`：按天取全市场 |
+| 全市场实时快照 | 腾讯 §1.8 | 通达信盘后包 §1.3 | 盘后包只有价量额，没有 PE / 市值，收盘后才有 |
 | 公告 | 巨潮 | 深交所官方/东财 | `announcements_backup()`（见下，深市深交所+PDF，沪市东财+PDF） |
 | 财务三表 | 新浪/mootdx | 同花顺 F10 | `basic.10jqka.com.cn/api/stock/finance/{code}_debt.json`（`_benefit`利润/`_cash`现金流；仅 UA，5连发不封） |
 | 个股新闻 | 东财 search | 新浪7x24 | `zhibo.sina.com.cn/api/zhibo/feed?zhibo_id=152&page_size=20&dire=f`（`ext.stocks` 带个股关联可过滤） |
@@ -7642,13 +8696,12 @@ bj_quote = bse_quote_backup("2026-09-04", code="920021")
 | 券商评级+目标价 | 同花顺一致预期 | 巨潮 webapi | `p_sysapi1089?tdate=YYYY-MM-DD`，需头 `Accept-Enckey`=base64(AES-128-CBC(unix秒, key=iv=`1234567887654321`)) |
 | 北向(权威) | 同花顺 hexin | HKEX 官方 | `hkex.com.hk/chi/csm/DailyStat/data_tab_daily_{YYYYMMDD}c.js`（成交额/额度/十大活跃股） |
 
-> ⛔ **已死透别用**（2026-07 实测）：网易财经(126.net 整站下线)、和讯、凤凰行情、腾讯资金流(ff_ 已死)、雪球免登录深度数据(需 token)。mootdx **库**已烂尾(2024 停更)；**2026-09 起通达信公开服务器的 K 线 / 盘口 / 逐笔命令返回空（#52）**，财务与 F10 照常——行情改走 §1.1–§1.4（腾讯实时 / 腾讯 K 线 / 盘后包 / 腾讯逐笔），财务用 `tdx_client(check='finance')`。
+> ⛔ **已死透别用**（2026-07 实测）：网易财经(126.net 整站下线)、和讯、凤凰行情、腾讯旧资金流接口(`ff_` 已死，改用 `fund_flow_tencent()`)、雪球免登录深度数据(需 token)。mootdx **库**已烂尾(2024 停更)；**2026-09 起通达信公开服务器的 K 线 / 盘口 / 逐笔命令返回空（#52）**，财务与 F10 照常——行情改走 §1.1–§1.4（腾讯实时 / 腾讯 K 线 / 盘后包 / 腾讯逐笔），财务用 `tdx_client(check='finance')`。
 >
 > ⚠️ **腾讯分钟 K 线字段坑**（§1.2 `tencent_kline()` 已按此解析，不返回成交额）：返回数组 `[时间, 开, 收, 高, 低, 量, {}, 换手率基点]`，量的单位科创板是股、其余是手（见 §1.2）——第 8 个字段（下标 7）**不是成交额，是换手率基点**（当日各根累加 ÷100 = 当日换手率%）。当成交额读会小三个数量级；成交额需自算 `成交数量 × 均价`（成交数量：科创板就是量（股）；可转债是量 × 10（张）；沪深主板、创业板、B 股、ETF、LOF、REITs 是量 × 100；指数不适用）。
 
 ```python
-import json, urllib.request, ssl
-_ctx = ssl.create_default_context(); _ctx.check_hostname = False; _ctx.verify_mode = ssl.CERT_NONE
+import json, urllib.request
 
 def dragon_tiger_backup(trade_date: str) -> dict:
     """龙虎榜官方备用源（东财被封时用）：上交所+深交所官方，零鉴权权威一手，含营业部席位。"""
@@ -7657,7 +8710,7 @@ def dragon_tiger_backup(trade_date: str) -> dict:
           f"&CATALOGID=1842_xxpl&TABKEY=tab1&txtStart={trade_date}&txtEnd={trade_date}&random=0.9")
     req = urllib.request.Request(su, headers={"User-Agent": UA,
           "Referer": "https://www.szse.cn/disclosure/supervision/dealinfo/index.html"})
-    with urllib.request.urlopen(req, timeout=15, context=_ctx) as r:
+    with urllib.request.urlopen(req, timeout=15) as r:
         d = json.loads(r.read())
     for row in d[0].get("data", []):
         out["szse"].append({"code": row.get("zqdm"), "name": row.get("zqjc"),
@@ -7693,7 +8746,7 @@ def announcements_backup(code: str, page_size: int = 20) -> list:
         req = urllib.request.Request("https://www.szse.cn/api/disc/announcement/annList", data=body,
               headers={"User-Agent": UA, "Content-Type": "application/json",
                        "Referer": "https://www.szse.cn/disclosure/listed/notice/index.html"})
-        with urllib.request.urlopen(req, timeout=15, context=_ctx) as r:
+        with urllib.request.urlopen(req, timeout=15) as r:
             d = json.loads(r.read())
         return [{"title": a.get("title"), "time": a.get("publishTime", "")[:10],
                  "pdf": "https://disc.static.szse.cn/download" + a.get("attachPath", "")}
@@ -7713,6 +8766,272 @@ flow = fund_flow_backup("600519", 60)     # 近60日资金流
 anns = announcements_backup("000858")     # 深市走深交所, 沪市走东财
 ```
 
+### V3.11.0 新增备胎（7 个，2026-12-14 实测）
+
+先执行共用 helper 代码块；`board_rank_tencent()` 另需先执行 §1.8 代码块。返回带 `source` 三列的 DataFrame，出错抛异常，不静默返回空。
+
+| 函数 | 替谁 | 和主源的差别 |
+|---|---|---|
+| `fund_flow_tencent(code, days)` | §3.4 / §4.5 东财资金流 | 最近 50 天；主力 = 单笔 ≥20 万元或 ≥6 万股，分档与东财不同，数值不能混着比 |
+| `board_rank_tencent(kind)` | §3.7 / §3.8 东财板块 | 申万一级 31 个 / 二级 124 个、概念 811 个、地域 31 个；带 5 日、20 日主力净流入 |
+| `stock_boards_tencent(code)` | §3.3 东财板块归属 | 地域 / 行业 / 概念，没有 BK 码 |
+| `limit_pool_cls(kind)` | §8.1 东财四池、§8.2 涨停原因 | 只有最近一个交易日；含 ST；带编辑写的涨停原因。12-14 实测涨停 51 只，去掉 1 只 ST 与东财 50 只完全相同 |
+| `block_trade_tdx(date)` | §4.2 东财大宗 | 按天取全市场。12-11 实测 598 笔、合计 85.57 亿元，与东财笔数和金额都一致 |
+| `dragon_tiger_tdx(code, start, end)` | §3.5 东财龙虎榜 | 按个股 + 区间取席位；当日榜和三日榜分开标 |
+| `sse_daily_kline(code)` | §1.2 / §1.9 日 K | 上交所行情站官方、沪深都有、全历史、不复权、带成交额 |
+
+> 通达信数据中心（`page3.tdx.com.cn:7615`、`hot.icfqs.com:7615`）是 HTTP 网页接口，和已经失效的 TCP 7709 行情命令不是一回事。
+> 它也有两融（`tdxsj_rzrq_gg`，12-11 茅台与上交所官方逐项一致），但官方备胎 `margin_trading_backup()` 已经覆盖，没有另做函数。
+
+<!-- v311-backups:start -->
+```python
+import json
+from datetime import datetime, timedelta, timezone
+
+TENCENT_STOCK_API = "https://proxy.finance.qq.com"
+TDX_DATA_HOSTS = {"page3": "http://page3.tdx.com.cn:7615", "hot": "http://hot.icfqs.com:7615"}
+_CLS_POOLS = {"up": "up_pool", "streak": "continuous_up_pool", "broken": "up_open_pool", "down": "down_pool"}
+
+
+def _backup_today():
+    return datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+
+
+@_v39_contract
+def fund_flow_tencent(code, days=50):
+    """个股资金流备胎（腾讯，替 §3.4 / §4.5 东财）：最近 ≤50 个交易日的主力净流入，单位元。沪深个股 + ETF，不含北交所。
+
+    腾讯的「主力」= 单笔成交 ≥20 万元或 ≥6 万股的超大单 + 大单，与东财的分档不同，两家数值不能混着比。
+    最后一行是最近一个交易日，另带 super / big / mid / small 四档净额；历史日子来源只给主力合计，四档为 None。
+    """
+    if not 1 <= int(days) <= 50:
+        raise ValueError("days 范围 1–50")
+    if get_prefix(code) == "bj":
+        raise ValueError("腾讯资金流不含北交所")
+    symbol, url = get_prefix(code) + norm_ticker(code), TENCENT_STOCK_API + "/cgi/cgi-bin/fundflow/hsfundtab"
+    payload = _v39_json(_v39_http(url, params={"code": symbol, "type": "historyFundFlow,todayFundFlow,fiveDayFundFlow",
+                                               "klineNeedDay": int(days)}, headers={"Referer": "https://gu.qq.com/"}))
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, dict):
+        raise RuntimeError(f"腾讯资金流返回错误: {str(payload)[:160]}")
+    if not data.get("historyFundFlow"):
+        raise ValueError(f"腾讯没有 {symbol} 的资金流（代码不存在 / 不支持的品种）")
+    today = data.get("todayFundFlow") or {}
+    if today and today.get("stockCode") != symbol:
+        raise RuntimeError(f"腾讯资金流返回的是 {today.get('stockCode')}，不是 {symbol}")
+    rows = [{"code": symbol, "date": _v39_src_date(r["date"]), "close": _v39_num(r["price"]),
+             "main_net": _v39_req_num(r["mainNetIn"], "主力净流入"), "super_net": None, "big_net": None,
+             "mid_net": None, "small_net": None}
+            for r in _v39_rows(data["historyFundFlow"].get("oneDayKlineList"), "腾讯资金流日线")]
+    if not rows or [r["date"] for r in rows] != sorted({r["date"] for r in rows}):
+        raise RuntimeError("腾讯资金流日线为空或日期乱序")
+    # 当日四档没有自带日期：用「近 5 日」里最后一天的日期和金额对上了，才挂到那一行
+    recent = _v39_rows((data.get("fiveDayFundFlow") or {}).get("DayMainNetInList"), "腾讯近 5 日资金流")
+    if (recent and recent[-1]["date"] == rows[-1]["date"] and today.get("mainNetIn")
+            and _v39_num(today["mainNetIn"]) == _v39_num(recent[-1]["mainNetIn"]) == rows[-1]["main_net"]):
+        rows[-1].update({dest: _v39_num(today[src]) for dest, src in (
+            ("super_net", "superFlow"), ("big_net", "bigFlow"), ("mid_net", "normalFlow"), ("small_net", "smallFlow"))})
+    return _v39_frame(rows, "tencent", url)
+
+
+@_v39_contract
+def board_rank_tencent(kind="industry"):
+    """板块涨跌和资金流备胎（腾讯，替 §3.7 / §3.8 东财）。kind: industry 一级行业 / industry2 二级行业 / concept 概念 / region 地域。
+
+    main_net_wan / _5d / _20d 是当日、5 日、20 日主力净流入（万元）；up_count / total_count 是上涨家数 / 总家数；leader 是领涨股。
+    行业是申万口径，和东财行业板块名称、成分都不同，不能直接对号。
+    """
+    kinds = {"industry": "hy", "industry2": "hy2", "concept": "gn", "region": "dy"}
+    if kind not in kinds:
+        raise ValueError("kind 只能是 " + " / ".join(kinds))
+    found = _tencent_rank_all("pt/getRank", {"board_type": kinds[kind], "sort_type": "priceRatio"}, 100, "板块榜单")
+    rows = []
+    for rec in found.values():
+        breadth = re.fullmatch(r"([0-9]+)/([0-9]+)", str(rec.get("zgb") or ""))
+        leader = rec.get("lzg") or {}
+        rows.append({"code": rec["code"], "name": rec["name"], "change_pct": _v39_num(rec["zdf"]),
+                     "chg_5d_pct": _v39_num(rec["zdf_d5"]), "chg_20d_pct": _v39_num(rec["zdf_d20"]),
+                     "amount_wan": _v39_num(rec["turnover"]), "turnover_pct": _v39_num(rec["hsl"]),
+                     "main_net_wan": _v39_num(rec["zljlr"]), "main_net_5d_wan": _v39_num(rec["zljlr_d5"]),
+                     "main_net_20d_wan": _v39_num(rec["zljlr_d20"]),
+                     "up_count": int(breadth.group(1)) if breadth else None,
+                     "total_count": int(breadth.group(2)) if breadth else None,
+                     "leader_code": leader.get("code"), "leader_name": leader.get("name"),
+                     "leader_change_pct": _v39_num(leader.get("zdf"))})
+    frame = _v39_frame(rows, "tencent", TENCENT_RANK_BASE + "/pt/getRank")
+    return frame.sort_values("change_pct", ascending=False, kind="stable").reset_index(drop=True)
+
+
+@_v39_contract
+def stock_boards_tencent(code):
+    """个股所属板块备胎（腾讯，替 §3.3 东财）：地域 / 行业 / 概念 + 板块当日涨跌幅。"""
+    symbol, url = get_prefix(code) + norm_ticker(code), TENCENT_STOCK_API + "/ifzqgtimg/appstock/app/stockinfo/plateNew"
+    payload = _v39_json(_v39_http(url, params={"code": symbol, "app": "wzq", "zdf": "1"},
+                                  headers={"Referer": "https://gu.qq.com/"}))
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, dict) or payload.get("code") != 0 or "plate" not in data:    # 没有板块时 plate 是 null
+        raise RuntimeError(f"腾讯所属板块返回错误: {str(payload)[:160]}")
+    rows = [{"code": symbol, "kind": kind, "board_code": rec["id"], "board_name": rec["name"],
+             "change_pct": _v39_num(rec.get("zdf"))}
+            for kind, key in (("地域", "area"), ("行业", "industry"), ("行业", "plate"), ("概念", "concept"))
+            for rec in _v39_rows(data.get(key), "腾讯所属板块")]
+    if not rows:
+        raise ValueError(f"腾讯没有 {symbol} 的所属板块（代码不存在，或是北交所 / 基金等没有板块的品种）")
+    frame = _v39_frame(rows, "tencent", url)
+    return frame.drop_duplicates(["kind", "board_code"]).reset_index(drop=True)
+
+
+@_v39_contract
+def limit_pool_cls(kind="up"):
+    """涨停 / 连板 / 炸板 / 跌停池备胎（财联社，替 §8.1 东财）：只有最近一个交易日，没有历史日期参数。
+
+    kind: up 涨停 / streak 连板 / broken 炸板（曾涨停后打开）/ down 跌停。含 ST（is_st 列），东财涨停池不含 ST，所以会多几只。
+    reason 是财联社编辑写的涨停原因，「题材|说明」；limit_up_days 是连板数（炸板、跌停没有）。当天没有时返回空表。
+    数据是哪天的看 time 列的日期：周末、节假日和开盘前取到的是上一个交易日的。
+    """
+    if kind not in _CLS_POOLS:
+        raise ValueError("kind 只能是 " + " / ".join(_CLS_POOLS))
+    url = "https://x-quote.cls.cn/quote/index/up_down_analysis"
+    payload = _v39_json(_v39_http(url, params={"app": "CailianpressWeb", "os": "web", "sv": "8.7.9",
+                                               "type": _CLS_POOLS[kind], "way": "last_px", "rever": 1},
+                                  headers={"Referer": "https://www.cls.cn/"}))
+    if not isinstance(payload, dict) or payload.get("code") != 200 or "data" not in payload:
+        raise RuntimeError(f"财联社涨停池返回错误: {str(payload)[:160]}")
+    pool = _v39_rows(payload["data"], "财联社涨停池")
+    if any(_v39_count(rec["num_stocks"], "财联社涨停池总数") != len(pool) for rec in pool):
+        raise RuntimeError(f"财联社涨停池自报 {pool[0]['num_stocks']} 只，实际 {len(pool)} 只")
+    if len({str(rec["time"])[:10] for rec in pool if rec["time"]}) > 1:
+        raise RuntimeError("财联社涨停池里混了不同日期的股票")
+    rows = [{"code": rec["secu_code"], "name": str(rec["secu_name"]).strip(), "price": _v39_num(rec["last_px"]),
+             "change_pct": round(_v39_req_num(rec["change"], "涨跌幅") * 100, 4), "time": rec["time"] or None,
+             "limit_up_days": _v39_num(rec.get("limit_up_days")), "is_st": str(rec["is_st"]) == "1",
+             "reason": rec.get("up_reason") or None,
+             "boards": ",".join(str(p["secu_name"]) for p in _v39_rows(rec.get("plate"), "财联社板块")) or None}
+            for rec in pool]
+    return _v39_frame(rows, "cls", url, ["code", "name", "price", "change_pct", "time", "limit_up_days", "is_st",
+                                         "reason", "boards"])
+
+
+def _tdx_data_call(entry, params, host="page3"):
+    """通达信数据中心：返回 [ [ {列: 值}, ... ], ... ]，每个结果集一个列表。"""
+    url = f"{TDX_DATA_HOSTS[host]}/TQLEX?Entry=CWServ.{entry}"
+    payload = _v39_json(_v39_http(url, data=json.dumps({"Params": params, "oauth_zzfw": "1"}), method="POST",
+                                  headers={"Content-Type": "text/plain;charset=UTF-8"}))
+    if not isinstance(payload, dict) or payload.get("ErrorCode") != 0:
+        raise RuntimeError(f"通达信数据中心 {entry} 返回错误: {str(payload)[:160]}")
+    tables = []
+    for table in _v39_rows(payload.get("ResultSets"), f"通达信 {entry}"):
+        names, content = table["ColName"], table["Content"] or []
+        if any(not isinstance(r, list) or len(r) != len(names) for r in content):
+            raise RuntimeError(f"通达信数据中心 {entry} 的行列数不对")
+        if _v39_count(table["Count"], f"通达信 {entry} 行数") != len(content):
+            raise RuntimeError(f"通达信数据中心 {entry} 自报 {table['Count']} 行，实际 {len(content)} 行")
+        tables.append([dict(zip(names, r)) for r in content])
+    return tables, url
+
+
+@_v39_contract
+def block_trade_tdx(date=None):
+    """某天沪深北全部大宗交易备胎（通达信数据中心，替 §4.2 东财）：成交价 / 量（万股）/ 额（万元）/ 折溢价 / 买卖营业部。"""
+    day = _v39_date(date) if date else _backup_today()
+    rows, page, pages = [], 1, 1
+    while page <= pages:
+        tables, url = _tdx_data_call("tdxsj_dzjy_gg", ["0", day, "001", "0", str(page), "2000"])
+        if len(tables) < 2 or not tables[1]:
+            raise RuntimeError("通达信大宗交易缺少页数，格式可能已变")
+        count = _v39_count(tables[1][0]["page"], "大宗交易页数")
+        if page > 1 and (count != pages or not tables[0]):
+            raise RuntimeError(f"大宗交易第 {page} 页是空的，或页数从 {pages} 变成了 {count}，请重试")
+        pages = count
+        rows.extend(tables[0])
+        page += 1
+    if not rows:
+        raise ValueError(f"{day} 没有大宗交易（非交易日，或当天还没公布——通常收盘后约 18 点）")
+    return _v39_frame([{"date": day, "code": r["code"], "name": r["name"], "price": _v39_req_num(r["T004"], "成交价"),
+                        "volume_wan": _v39_req_num(r["T006"], "成交量"),
+                        "amount_wan": _v39_req_num(r["T005"], "成交额"), "close": _v39_num(r["ClosePrice"]),
+                        "premium_pct": _v39_num(r["yjl"]), "buyer": r["T007"], "seller": r["T008"]} for r in rows],
+                      "tdx", url)
+
+
+@_v39_contract
+def dragon_tiger_tdx(code, start, end=None):
+    """个股龙虎榜席位备胎（通达信数据中心，替 §3.5 东财）：区间内每次上榜的买卖营业部和金额（元）。没上榜返回空表。
+
+    同一天既上当日榜又上三日榜时两套席位都给，用 list_type（当日 / 三日）区分，别直接相加；reason 是当天全部上榜原因。"""
+    first, last = _v39_date(start), _v39_date(end) if end else _backup_today()
+    if first > last:
+        raise ValueError("start 不能晚于 end")
+    digits = norm_ticker(code, stock_only=True)
+    tables, url = _tdx_data_call("cfg_fx_yzlhb", ["yybxq", first, last, digits, "", 0, 2000], "hot")
+    if len(tables) < 2:
+        raise RuntimeError("通达信龙虎榜返回的结果集不足，格式可能已变")
+    if len(tables[0]) >= 2000:
+        raise RuntimeError(f"{digits} 在 {first}~{last} 的席位超过一次能取的 2,000 行，请把区间切短")
+    reasons = {str(r["rq"])[:10]: r for r in tables[1]}
+    rows = []
+    for rec in tables[0]:
+        day = _v39_src_date(str(rec["rq"])[:10])
+        if rec["gpdm"] != digits or not first <= day <= last or rec["dealtype"] not in ("B", "S"):
+            raise RuntimeError(f"通达信龙虎榜返回了请求以外的行: {str(rec)[:160]}")
+        day_info = reasons.get(day, {})
+        rows.append({"date": day, "code": digits, "name": rec["gpmc"], "side": "买" if rec["dealtype"] == "B" else "卖",
+                     "rank": rec["deallevel"], "list_type": {"dr": "当日", "3r": "三日"}.get(rec["sblx"], rec["sblx"]), "branch": rec["yyb"], "buy_amount": _v39_num(rec["mrje"]),
+                     "sell_amount": _v39_num(rec["mcje"]), "reason": day_info.get("sbmc"),
+                     "change_pct": _v39_num(day_info.get("zdf")), "close": _v39_num(day_info.get("close_price"))})
+    frame = _v39_frame(rows, "tdx", url, ["date", "code", "name", "side", "rank", "list_type", "branch", "buy_amount", "sell_amount",
+                                          "reason", "change_pct", "close"])
+    return frame.sort_values(["date", "list_type", "side", "rank"], kind="stable").reset_index(drop=True)
+
+
+@_v39_contract
+def sse_daily_kline(code, start=None, end=None):
+    """沪深日 K 官方备胎（上交所行情站，不复权、全历史）：价（元）、量（股 / 份）、额（元）。不含北交所。
+
+    沪市指数来源按手给量，这里已乘 100 统一成股。"""
+    market = get_prefix(code)
+    if market == "bj":
+        raise ValueError("上交所行情站不含北交所；北交所日线用 §1.9 ths_kline()")
+    symbol = market + norm_ticker(code)
+    url = f"https://yunhq.sse.com.cn:32042/v1/{market}1/dayk/{symbol[2:]}"
+    response = _v39_http(url, params={"begin": 0, "end": -1, "select": "date,open,high,low,close,volume,amount"},
+                         headers={"Referer": "https://www.sse.com.cn/"}, allow_status=(404,))
+    if response.status_code == 404:
+        raise ValueError(f"上交所行情站没有 {symbol}")
+    payload = _v39_json(response)
+    bars = payload.get("kline") if isinstance(payload, dict) else None
+    if not isinstance(bars, list) or str(payload.get("code")) != symbol[2:]:
+        raise RuntimeError(f"上交所日 K 返回错误: {str(payload)[:160]}")
+    if len(bars) != _v39_count(payload.get("total"), "日 K 总数"):
+        raise RuntimeError(f"上交所日 K 应有 {payload.get('total')} 根，实际 {len(bars)} 根")
+    first, last = _v39_date(start) if start else "", _v39_date(end) if end else "9999-12-31"
+    lot = 100 if symbol.startswith("sh000") else 1
+    rows = []
+    for bar in bars:
+        if not isinstance(bar, list) or len(bar) != 7:
+            raise RuntimeError(f"上交所日 K 行格式改变: {str(bar)[:120]}")
+        day = _v39_src_date(str(bar[0]))
+        if first <= day <= last:
+            rows.append({"code": symbol, "date": day, **{name: _v39_req_num(v, name) for name, v in
+                                                         zip(("open", "high", "low", "close", "volume", "amount"), bar[1:])}})
+            rows[-1]["volume"] *= lot
+    if not rows:
+        raise ValueError(f"上交所行情站在所给区间没有 {symbol} 的日 K")
+    if any(a["date"] >= b["date"] for a, b in zip(rows, rows[1:])):
+        raise RuntimeError(f"上交所日 K {symbol} 的日期重复或乱序，结果不可信")
+    return _v39_frame(rows, "sse", url)
+```
+<!-- v311-backups:end -->
+
+```python
+flow = fund_flow_tencent("600519", 20)
+boards = board_rank_tencent("concept")
+zt = limit_pool_cls("up")
+blocks = block_trade_tdx("2026-12-11")
+seats = dragon_tiger_tdx("002086", "2026-12-01", "2026-12-14")
+official = sse_daily_kline("600519", "2026-01-01")
+```
+
 ---
 
 ## FAQ
@@ -7726,7 +9045,8 @@ A: 已复活（V3.4.0，见 §5.2）。2026-05 死的是旧 `nodeapi` 系接口�
 ### Q: mootdx 取不到 K 线 / `tdx_client()` 报「所有 mootdx 服务器均无法取到数据」（#52）
 A: 2026-09-20 逐台实测内置 10 台服务器，TCP 都能连上，财务、除权除息正常，F10 只剩「最新提示」一类，但 K 线、五档盘口、逐笔成交都返回 0 行。这是服务器端的变化，换 mootdx 版本解决不了。替代方案：
 - 沪深日 / 周 / 月 K 线（前后复权）和 1~60 分钟 K 线 → §1.2 `tencent_kline()`
-- 某交易日沪深北全市场日线（含成交额；北交所日线只能走这里）→ §1.3 `tdx_daily_package()`
+- 某交易日沪深北全市场日线（含成交额）→ §1.3 `tdx_daily_package()`
+- 北交所单只 K 线（日周月 + 分钟，含成交额）→ §1.9 `ths_kline()`
 - 实时价与五档 → §1.1 腾讯，或「备用源速查」里的交易所官方五档
 - 当日逐笔成交 → §1.4 `tencent_ticks()`（只有最近一个交易日，不含北交所）
 - 财务快照 / F10 → `tdx_client(check='finance')`，照常可用

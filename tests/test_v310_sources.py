@@ -30,7 +30,8 @@ NEW_ENDPOINTS = ["tencent_ticks", "futures_kline"]
 LAYER1 = {"1.1": ("腾讯财经", ["tencent_quote"]), "1.2": ("腾讯 K 线", ["tencent_kline"]),
           "1.3": ("通达信官网盘后包", ["tdx_daily_package"]), "1.4": ("腾讯逐笔", ["tencent_ticks"]),
           "1.5": ("百度股市通", ["baidu_kline_with_ma"]), "1.6": ("新浪复权因子", ["sina_adjust_factor", "apply_adjust"]),
-          "1.7": ("mootdx", [])}
+          "1.7": ("mootdx", []), "1.8": ("腾讯全市场快照", ["market_snapshot"]),
+          "1.9": ("同花顺 K 线", ["ths_kline"])}
 
 
 def load_v310():
@@ -74,7 +75,7 @@ class ShapeTests(unittest.TestCase):
         rows = dict(re.findall(r"^\| (1\.\d) \| `(\w+)\(", table, re.M))
         self.assertEqual(rows, {"1.1": "tencent_quote", "1.2": "tencent_kline", "1.3": "tdx_daily_package",
                                 "1.4": "tencent_ticks", "1.5": "baidu_kline_with_ma", "1.6": "sina_adjust_factor",
-                                "1.7": "tdx_client"})
+                                "1.7": "tdx_client", "1.8": "market_snapshot", "1.9": "ths_kline"})
 
     def test_section_references_point_at_the_defining_section(self):
         """「§1.N `func(`」这类引用重排后最容易指错；文件开头的历史版本说明按约定保留旧编号，不查。"""
