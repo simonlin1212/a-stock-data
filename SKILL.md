@@ -1995,7 +1995,7 @@ def apply_adjust(bars, factors: list, kind: str = "qfq",
 
     因子表是「生效日 → 因子」的阶梯，每根 K 线取**不晚于它**的最近一个因子。
     K 线和因子日期支持 YYYY-MM-DD 开头（后面可带时分）或 8 位 YYYYMMDD，统一按交易日比较；
-    日期缺失或无效时报 ValueError，写明是 K 线还是因子、第几行（按位置从 0 数）。
+    其他写法、无效日期或缺 date 键时报 ValueError，写明是 K 线还是因子、第几行（按位置从 0 数）。
     """
     import re
     from datetime import date
@@ -2010,13 +2010,13 @@ def apply_adjust(bars, factors: list, kind: str = "qfq",
         elif re.match(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
             text = text[:10]          # 后面带什么时分写法都照旧认
         else:
-            text = ""
-        try:
-            return date.fromisoformat(text).isoformat()
-        except ValueError:
-            raise ValueError(
-                f"{where}的日期无效：{value!r}；只支持 YYYY-MM-DD 开头或 8 位 YYYYMMDD"
-            ) from None
+            text = None
+        if text is not None:
+            try:
+                return date.fromisoformat(text).isoformat()
+            except ValueError:
+                pass
+        raise ValueError(f"{where}的日期无效：{value!r}；只支持 YYYY-MM-DD 开头或 8 位 YYYYMMDD")
 
     if kind not in ("qfq", "hfq"):
         raise ValueError(f"kind 只能是 'qfq' 或 'hfq'，收到 {kind!r}")

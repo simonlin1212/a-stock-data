@@ -40,7 +40,7 @@ A self-contained Skill file that consolidates raw A-share and related market dat
 
 > **V3.11.0 (2026-12-14) adds 19 entries (12 primary, 7 backup):** a real-time snapshot of every SSE/SZSE/BSE stock (about 5,580 in 7-10 seconds), THS K-lines with turnover value that finally cover Beijing Exchange history, the National Bureau of Statistics database (CPI / PPI / GDP / M2 and more), CNY central parity and Shibor, official index daily bars (CSI with trailing-PE history), ETF creation/redemption baskets, trading halts, and a new mutual-fund layer. The seven backups give fund flow, boards, limit-up pools, block trades and dragon-tiger data a second route when Eastmoney blocks you. All zero-auth, no new dependencies.
 >
-> **V3.11.2 (2026-12-18)** fixes §1.6 `apply_adjust()` picking a future adjustment factor when dates are written as 8 digits like `20220112` (thanks @cgn2shs). Other date formats now raise an error instead of being priced wrong.
+> **V3.11.2 (2026-12-18)** fixes §1.6 `apply_adjust()` picking a future adjustment factor when dates are written as 8 digits like `20220112` (thanks @cgn2shs). Dates may start with `YYYY-MM-DD` or be eight digits `YYYYMMDD`; other formats and invalid dates now raise `ValueError` instead of being priced wrong.
 >
 > **V3.11.1 (2026-12-14)** fixes wrong backward-adjusted prices on the latest trading day in Tencent K-lines (Tencent's old endpoint spliced cached history onto the live quote; please update if you use `adjust='hfq'`), and adds turnover value and turnover rate to daily / weekly / monthly bars. Loss-making companies no longer get a negative forward PE or PEG.
 >
