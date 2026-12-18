@@ -1992,18 +1992,29 @@ def apply_adjust(bars, factors: list, kind: str = "qfq",
     输出保留 4 位小数，另记 adj_split/adj_dividend；基金 qfq 舍入后非正价抛错，长区间改用 hfq。
 
     因子表是「生效日 → 因子」的阶梯，每根 K 线取**不晚于它**的最近一个因子。
-    K 线和因子日期支持 YYYY-MM-DD 或 YYYYMMDD，统一按交易日比较；日期缺失或无效时报错。
+    K 线和因子日期支持 YYYY-MM-DD 开头（后面可带时分）或 8 位 YYYYMMDD，统一按交易日比较；
+    日期缺失或无效时报 ValueError，写明是 K 线还是因子、第几行（按位置从 0 数）。
     """
+    import re
     from datetime import date
 
-    def trading_day(value):
+    def trading_day(value, where):
         # 直接比较字符串会让 20220112 排在 2022-01-14 之后，错用未来因子。
+        # 只认两种写法，且只把 10 位日期交给 fromisoformat：Python 3.11 起它还收
+        # 20220112xx、2024W271 这类写法（3.9 不收），同一份数据换版本结果会不一样。
         text = str(value).strip()
-        if len(text) == 8 and text.isdigit():
+        if re.fullmatch(r"[0-9]{8}", text):
             text = f"{text[:4]}-{text[4:6]}-{text[6:]}"
-        elif len(text) > 10 and text[10] in (" ", "T"):
-            text = text[:10]
-        return date.fromisoformat(text).isoformat()
+        elif re.match(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
+            text = text[:10]          # 后面带什么时分写法都照旧认
+        else:
+            text = ""
+        try:
+            return date.fromisoformat(text).isoformat()
+        except ValueError:
+            raise ValueError(
+                f"{where}的日期无效：{value!r}；只支持 YYYY-MM-DD 开头或 8 位 YYYYMMDD"
+            ) from None
 
     if kind not in ("qfq", "hfq"):
         raise ValueError(f"kind 只能是 'qfq' 或 'hfq'，收到 {kind!r}")
@@ -2033,12 +2044,16 @@ def apply_adjust(bars, factors: list, kind: str = "qfq",
     else:
         date_col = "date"
         rows = [dict(b) for b in bars]
-    for r in rows:
+    for n, r in enumerate(rows):
         if date_col not in r:
-            raise ValueError(f"每根 K 线需含 'date' 键，实际键={sorted(r)}")
-        r["date"] = trading_day(r[date_col])
+            raise ValueError(f"K 线第 {n} 行缺 'date' 键，实际键={sorted(r)}")
+        r["date"] = trading_day(r[date_col], f"K 线第 {n} 行")
 
-    fac = [dict(f, date=trading_day(f["date"])) for f in factors]
+    fac = []
+    for n, f in enumerate(factors):
+        if "date" not in f:
+            raise ValueError(f"复权因子第 {n} 条缺 'date' 键，实际键={sorted(f)}")
+        fac.append(dict(f, date=trading_day(f["date"], f"复权因子第 {n} 条")))
     fac.sort(key=lambda f: f["date"])
     order = sorted(range(len(rows)), key=lambda n: rows[n]["date"])
     out, i, cur = [], 0, None

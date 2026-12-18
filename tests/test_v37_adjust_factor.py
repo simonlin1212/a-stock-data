@@ -230,6 +230,34 @@ class SinaAdjustTests(unittest.TestCase):
             with self.subTest(day=day), self.assertRaises(ValueError):
                 self.apply([{"date": day, "close": 100}], [{"date": "1900-01-01", "factor": 2}])
 
+    def test_dated_prefix_with_any_time_suffix_still_works(self):
+        # Before the compact-date fix these were truncated to YYYY-MM-DD and priced correctly.
+        factors = self.factors("sh513100")
+        for day in ("2022-01-12", "2022-01-12 09:30", "2022-01-12T09:30:00",
+                    "2022-01-12t09:30:00+08:00", "2022-01-12_09:30"):
+            with self.subTest(day=day):
+                bar = self.apply([{"date": day, "close": 5.192}], factors)[0]
+                self.assertEqual((bar["date"], bar["close"]), ("2022-01-12", 1.0384))
+
+    def test_loose_iso_forms_rejected_on_every_python(self):
+        # Python 3.11+ date.fromisoformat accepts these; 3.9 does not. Reject them everywhere.
+        for day in ("20220112xx", "2022011209", "2024W271", "2024-W27-1", "20240701.0",
+                    "2024/07/01", "2024-7-1", "\uff12\uff10\uff12\uff14\uff10\uff17\uff10\uff11"):
+            with self.subTest(day=day), self.assertRaisesRegex(ValueError, "K 线第 0 行"):
+                self.apply([{"date": day, "close": 100}], [{"date": "1900-01-01", "factor": 2}])
+
+    def test_invalid_date_error_says_bar_or_factor_and_row(self):
+        factor = [{"date": "1900-01-01", "factor": 2}]
+        bars = [{"date": "2024-07-01", "close": 1}, {"date": None, "close": 1}]
+        with self.assertRaisesRegex(ValueError, "K 线第 1 行.*None"):
+            self.apply(bars, factor)
+        with self.assertRaisesRegex(ValueError, "复权因子第 1 条.*2024-02-30"):
+            self.apply(bars[:1], factor + [{"date": "2024-02-30", "factor": 1}])
+        with self.assertRaisesRegex(ValueError, "K 线第 1 行缺 'date' 键"):
+            self.apply(bars[:1] + [{"close": 1}], factor)
+        with self.assertRaisesRegex(ValueError, "复权因子第 1 条缺 'date' 键"):
+            self.apply(bars[:1], factor + [{"factor": 1}])
+
     def test_python39_syntax(self):
         ast.parse(CODE, feature_version=(3, 9))
         self.assertIsNone(re.search(r"\w\s*\|\s*None\b", CODE))
