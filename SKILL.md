@@ -1992,7 +1992,19 @@ def apply_adjust(bars, factors: list, kind: str = "qfq",
     输出保留 4 位小数，另记 adj_split/adj_dividend；基金 qfq 舍入后非正价抛错，长区间改用 hfq。
 
     因子表是「生效日 → 因子」的阶梯，每根 K 线取**不晚于它**的最近一个因子。
+    K 线和因子日期支持 YYYY-MM-DD 或 YYYYMMDD，统一按交易日比较；日期缺失或无效时报错。
     """
+    from datetime import date
+
+    def trading_day(value):
+        # 直接比较字符串会让 20220112 排在 2022-01-14 之后，错用未来因子。
+        text = str(value).strip()
+        if len(text) == 8 and text.isdigit():
+            text = f"{text[:4]}-{text[4:6]}-{text[6:]}"
+        elif len(text) > 10 and text[10] in (" ", "T"):
+            text = text[:10]
+        return date.fromisoformat(text).isoformat()
+
     if kind not in ("qfq", "hfq"):
         raise ValueError(f"kind 只能是 'qfq' 或 'hfq'，收到 {kind!r}")
     # 🔴 因子为空时绝不能「原样返回」—— 那会把不复权价当成复权价交出去，
@@ -2018,18 +2030,20 @@ def apply_adjust(bars, factors: list, kind: str = "qfq",
         if date_col is None:
             raise ValueError(f"DataFrame 需含 date 或 datetime 列，实际列={list(bars.columns)}")
         rows = bars.to_dict("records")
-        for r in rows:
-            r["date"] = str(r[date_col])[:10]
     else:
+        date_col = "date"
         rows = [dict(b) for b in bars]
-        for r in rows:
-            if "date" not in r:
-                raise ValueError(f"每根 K 线需含 'date' 键，实际键={sorted(r)}")
-            r["date"] = str(r["date"])[:10]
+    for r in rows:
+        if date_col not in r:
+            raise ValueError(f"每根 K 线需含 'date' 键，实际键={sorted(r)}")
+        r["date"] = trading_day(r[date_col])
 
-    fac = sorted(factors, key=lambda x: x["date"])
+    fac = [dict(f, date=trading_day(f["date"])) for f in factors]
+    fac.sort(key=lambda f: f["date"])
+    order = sorted(range(len(rows)), key=lambda n: rows[n]["date"])
     out, i, cur = [], 0, None
-    for bar in sorted(rows, key=lambda b: b["date"]):
+    for n in order:
+        bar = rows[n]
         while i < len(fac) and fac[i]["date"] <= bar["date"]:
             cur = fac[i] if fund_mode else fac[i]["factor"]
             i += 1
@@ -2068,7 +2082,6 @@ def apply_adjust(bars, factors: list, kind: str = "qfq",
         if getattr(bars, "index", None) is not None and not isinstance(
             bars.index, pd.RangeIndex
         ):
-            order = sorted(range(len(bars)), key=lambda n: str(bars.iloc[n][date_col])[:10])
             res.index = bars.index[order]
             res.index.name = bars.index.name
         return res

@@ -199,6 +199,37 @@ class SinaAdjustTests(unittest.TestCase):
         self.assertEqual(result.index.name, "day")
         pd.testing.assert_frame_equal(bars, original)
 
+    def test_compact_bar_date_does_not_use_future_split(self):
+        # sh513100 changed from a 5:1 adjustment to 1:1 on 2022-01-14.
+        factors = self.factors("sh513100")
+        for day in ("20220112", 20220112):
+            with self.subTest(day=day):
+                bar = self.apply([{"date": day, "close": 5.192}], factors)[0]
+                self.assertEqual((bar["adj_split"], bar["close"]), (5.0, 1.0384))
+
+    def test_mixed_dataframe_dates_keep_index_aligned(self):
+        try:
+            import pandas as pd
+        except ImportError:
+            self.skipTest("pandas is not installed")
+        bars = pd.DataFrame({"date": ["2022-01-14", "20220112"], "close": [1.015, 5.192]},
+                            index=["after", "before"])
+        result = self.apply(bars, self.factors("sh513100"))
+        self.assertEqual(result.index.tolist(), ["before", "after"])
+        self.assertEqual(result.date.tolist(), ["2022-01-12", "2022-01-14"])
+        self.assertEqual(result.close.tolist(), [1.0384, 1.015])
+
+    def test_compact_factor_date_is_effective_on_the_same_day(self):
+        factors = [{"date": "20240701", "factor": 1}, {"date": "1900-01-01", "factor": 2}]
+        result = self.apply([{"date": "2024-07-01", "close": 50}], factors)
+        self.assertEqual(result[0]["close"], 50)
+        self.assertEqual(factors[0]["date"], "20240701")
+
+    def test_missing_or_invalid_date_cannot_select_a_factor(self):
+        for day in (None, "NaT", "2024-02-30"):
+            with self.subTest(day=day), self.assertRaises(ValueError):
+                self.apply([{"date": day, "close": 100}], [{"date": "1900-01-01", "factor": 2}])
+
     def test_python39_syntax(self):
         ast.parse(CODE, feature_version=(3, 9))
         self.assertIsNone(re.search(r"\w\s*\|\s*None\b", CODE))
