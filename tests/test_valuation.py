@@ -81,6 +81,15 @@ class ValuationTests(unittest.TestCase):
                     self.assertIsNone(result[key])
                 json.dumps(result, allow_nan=False)
 
+    def test_known_next_eps_includes_zero_earnings_and_zero_growth(self):
+        for next_eps, growth in ((0, -100), (10, 0), (None, None)):
+            with self.subTest(next_eps=next_eps):
+                result = self.valuation(500, current_eps=10, next_eps=next_eps)
+                self.assertEqual(result["cagr_pct"], growth)
+                self.assertIsNone(result["peg"])
+                self.assertIsNone(result["digest_years"])
+                json.dumps(result, allow_nan=False)
+
     def test_empty_forecast_is_unknown(self):
         result = self.valuation(500, empty=True)
         self.assertIsNone(result["pe_fwd"])
