@@ -4100,10 +4100,13 @@ def etf_pcf(code, date=None):
              "premium_ratio": _v39_num(p.get(names["premium"])), "discount_ratio": _v39_num(p.get(names["discount"])),
              "creation_cash": _v39_num(p.get(names["creation"])), "redemption_cash": _v39_num(p.get(names["redemption"])),
              "is_cash_row": p[names["name"]] == "申赎现金"} for p in parts]
-    return _v39_frame(rows, "sse" if exchange == "sh" else "szse", response.url,
-                      None if rows else [*shared, "code", "name", "quantity", "substitute_flag", "substitute_rule",
-                                         "premium_ratio", "discount_ratio", "creation_cash", "redemption_cash",
-                                         "is_cash_row"])
+    frame = _v39_frame(rows, "sse" if exchange == "sh" else "szse", response.url,
+                       None if rows else [*shared, "code", "name", "quantity", "substitute_flag", "substitute_rule",
+                                          "premium_ratio", "discount_ratio", "creation_cash", "redemption_cash",
+                                          "is_cash_row"])
+    # pandas 3 会把字符串列里的 None 推断成 NaN，未知替代规则应保留 None。
+    frame["substitute_rule"] = pd.Series([row["substitute_rule"] for row in rows], dtype=object)
+    return frame
 ```
 <!-- v311-etf-pcf:end -->
 

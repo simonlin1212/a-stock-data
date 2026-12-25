@@ -302,13 +302,13 @@ def sse_pcf(day="20261214", count=2, comps=2, code="510300"):
                              f"<ComponentList>{body}</ComponentList></Root>").encode())
 
 
-def szse_pcf(day="20261214", code="159919"):
+def szse_pcf(day="20261214", code="159919", security_flag=1):
     """字段名和数照 2026-12-14 的 159919 官方清单。"""
     def part(*values):
         tags = ("UnderlyingSecurityID", "UnderlyingSymbol", "ComponentShare", "SubstituteFlag", "PremiumRatio", "DiscountRatio",
                 "CreationCashSubstitute", "RedemptionCashSubstitute")
         return "<Component>" + "".join(f"<{t}>{v}</{t}>" for t, v in zip(tags, values)) + "</Component>"
-    body = part("159900", "申赎现金", "0.00", 2, 0, 0, "2714049.8000", "1727122.6000") + part("000001", "平安银行", 1600, 1, 0.34, 0.1, 0, 0)
+    body = part("159900", "申赎现金", "0.00", 2, 0, 0, "2714049.8000", "1727122.6000") + part("000001", "平安银行", 1600, security_flag, 0.34, 0.1, 0, 0)
     return Response(content=(f'<?xml version="1.0" encoding="UTF-8"?><PCFFile xmlns="http://ts.szse.cn/Fund"><SecurityID>{code}</SecurityID>'
                              f"<CreationRedemptionUnit>900000.00</CreationRedemptionUnit><EstimateCashComponent>2678.74</EstimateCashComponent>"
                              f"<RecordNum>1</RecordNum><TotalRecordNum>2</TotalRecordNum><TradingDay>{day}</TradingDay><NAVperCU>3818129.74</NAVperCU>"
@@ -342,6 +342,12 @@ class PcfTests(Base):
         out = self.ns["etf_pcf"]("510300")
         self.assertEqual(out.substitute_flag[2], "3")
         self.assertIsNone(out.substitute_rule[2])
+
+    def test_shenzhen_unknown_flag_keeps_raw_code_and_null_rule(self):
+        self.serve(szse_pcf(security_flag=9))
+        out = self.ns["etf_pcf"]("159919", "2026-12-14")
+        self.assertEqual(out.substitute_flag.tolist(), ["2", "9"])
+        self.assertEqual(out.substitute_rule.tolist(), ["必须现金替代", None])
 
     def test_truncated_basket_and_wrong_day(self):
         self.serve(sse_pcf(count=3))
