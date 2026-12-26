@@ -945,6 +945,44 @@ class SinaReportTests(unittest.TestCase):
                 self.reports(body)
 
 
+class LockupExpiryTests(unittest.TestCase):
+    """§3.6 先按解禁日期筛选，再按日期排序、取第一页。"""
+
+    def calendar(self, forward_days):
+        days = [(date(2024, 3, 1) + timedelta(days=i)).isoformat() for i in range(-18, 15)]
+
+        def em_get(url, params, timeout):
+            self.assertEqual(params["reportName"], "RPT_LIFT_STAGE")
+            self.assertIn('(SECURITY_CODE="002475")', params["filter"])
+            selected = days
+            for op, bound in re.findall(r"FREE_DATE(>=|<=)'([0-9-]+)'", params["filter"]):
+                if op == ">=":
+                    selected = [d for d in selected if d >= bound]
+                else:
+                    selected = [d for d in selected if d <= bound]
+            page = sorted(selected, reverse=params["sortTypes"] == "-1")[:int(params["pageSize"])]
+            rows = [{"FREE_DATE": d + " 00:00:00"} for d in page]
+            return Response(payload={"result": {"data": rows}})
+
+        ns = {}
+        exec(_defs_only(_block_defining("em_get")), ns)
+        ns["em_get"] = em_get
+        exec(_block_defining("lockup_expiry").split("# 用法")[0], ns)
+        return ns["lockup_expiry"]("002475", "2024-03-01", forward_days)
+
+    def test_future_rows_do_not_displace_the_latest_history_page(self):
+        result = self.calendar(2)
+        self.assertEqual([r["date"] for r in result["history"]],
+                         [f"2024-02-{day}" for day in range(29, 14, -1)])
+        self.assertEqual([r["date"] for r in result["upcoming"]],
+                         ["2024-03-01", "2024-03-02", "2024-03-03"])
+
+    def test_trade_date_is_only_in_upcoming_with_zero_horizon(self):
+        result = self.calendar(0)
+        self.assertEqual([r["date"] for r in result["upcoming"]], ["2024-03-01"])
+        self.assertNotIn("2024-03-01", [r["date"] for r in result["history"]])
+
+
 class EastmoneyStrictTests(unittest.TestCase):
     """「确实没有」(9201 → []) 与「接口坏了」(其他错误码 → 抛错) 必须分开。"""
 

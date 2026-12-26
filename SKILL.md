@@ -3230,13 +3230,15 @@ from datetime import datetime, timedelta
 
 def lockup_expiry(code: str, trade_date: str, forward_days: int = 90) -> dict:
     """
-    限售解禁日历。
+    限售解禁日历。history 只含 trade_date 之前的解禁，upcoming 从 trade_date 当天起算。
     返回: {history: [...], upcoming: [...]}
     """
-    # 1. 历史解禁记录
+    start = datetime.strptime(trade_date, "%Y-%m-%d").date()
+    # 1. 在取最近 15 条之前限定日期，避免待解禁批次挤掉历史记录。
+    history_end = start - timedelta(days=1)
     history_data = eastmoney_datacenter(
         "RPT_LIFT_STAGE",
-        filter_str=f"(SECURITY_CODE=\"{code}\")",
+        filter_str=f"(SECURITY_CODE=\"{code}\")(FREE_DATE<='{history_end}')",
         page_size=15,
         sort_columns="FREE_DATE", sort_types="-1",
     )
@@ -3251,11 +3253,10 @@ def lockup_expiry(code: str, trade_date: str, forward_days: int = 90) -> dict:
         })
 
     # 2. 未来待解禁
-    end_date = datetime.strptime(trade_date, "%Y-%m-%d") + timedelta(days=forward_days)
-    end_str = end_date.strftime("%Y-%m-%d")
+    end = start + timedelta(days=forward_days)
     upcoming_data = eastmoney_datacenter(
         "RPT_LIFT_STAGE",
-        filter_str=f"(SECURITY_CODE=\"{code}\")(FREE_DATE>='{trade_date}')(FREE_DATE<='{end_str}')",
+        filter_str=f"(SECURITY_CODE=\"{code}\")(FREE_DATE>='{start}')(FREE_DATE<='{end}')",
         page_size=20,
         sort_columns="FREE_DATE", sort_types="1",
     )
