@@ -42,6 +42,8 @@
 
 > **V3.11.0（2026-12-14）新增 19 个入口（12 个主入口、7 个备胎）：** 沪深北全市场实时快照（5,580 只，约 7~10 秒）、带成交额的同花顺 K 线（补上北交所历史）、国家统计局 CPI / PPI / GDP / M2 等、人民币中间价与 Shibor、指数官方日线（中证带滚动市盈率历史）、ETF 申赎清单、停复牌，以及全新的公募基金层；7 个备胎让资金流、板块、涨停池、大宗、龙虎榜在东财被封时都有第二条路。全部零鉴权，没有新增依赖。
 >
+> **V3.11.3（2026-12-26）** 修复查询历史日期时限售解禁的「历史」混进之后的批次；筹码成本区间的端点改取累计占比首次达到相应分位的价位；当年 EPS 为正时，下一年预测持平给 0% 增速、降到零给 -100%（原来为空）；pandas 3 下 ETF 申赎清单的未知替代规则不再变成 NaN（感谢 @cgn2shs）。安装命令补上 `lxml`。
+>
 > **V3.11.2（2026-12-18）** 修 §1.6 `apply_adjust()` 遇到 `20220112` 这种 8 位日期会套上未来的复权因子（感谢 @cgn2shs）；日期支持 `YYYY-MM-DD` 开头或 8 位 `YYYYMMDD`，其他写法和无效日期改为报错，不再悄悄算错。
 >
 > **V3.11.1（2026-12-14）** 修腾讯 K 线后复权最近一个交易日的价格出错（腾讯旧接口拼接造成，用过 `adjust='hfq'` 的请更新），并给日 / 周 / 月线加上成交额和换手率；亏损公司不再算出负的前向 PE 和 PEG。
@@ -83,7 +85,7 @@
 ## 架构
 
 ```
-A 股全栈数据 · 十六层架构 · V3.11.2
+A 股全栈数据 · 十六层架构 · V3.11.3
 │  （优先级：腾讯 / 交易所官方优先，不封 IP；mootdx 行情命令 2026-09 起失效，只用于财务与 F10；
 │    东财只用于独有数据，已内置限流防封）
 ├── 行情层    腾讯 + 通达信官网 + 百度 + 新浪   实时价 / PE / PB / 市值 + 指数 / ETF + K线(带MA5/10/20)
@@ -134,8 +136,8 @@ mkdir -p ~/.claude/skills/a-stock-data
 curl -o ~/.claude/skills/a-stock-data/SKILL.md \
   https://raw.githubusercontent.com/simonlin1212/a-stock-data/main/SKILL.md
 
-# 3. 安装依赖（V3.0 不再需要 akshare；V3.9 起没有新增依赖）
-pip install mootdx requests pandas stockstats numpy baostock xlrd openpyxl
+# 3. 安装依赖（V3.0 不再需要 akshare；V3.11.3 补列同花顺网页表格解析所需的 lxml）
+pip install mootdx requests pandas stockstats numpy baostock xlrd openpyxl lxml
 ```
 
 启动 Claude Code，说一句「帮我看看 688017 的估值」，自动激活。
@@ -631,7 +633,7 @@ V2.1 改为本地自缓存。每次调用自动积累，越跑越丰富。首次
 
 ## 验证
 
-`python3 -m unittest discover -s tests -v` 直接从 SKILL.md 抽取发布代码，测试日期、字段、代码归属、单位、分页与错误传播，不访问网络（V3.11.2 共 292 条离线测试，另有 8 条联网测试默认跳过）。
+`python3 -m unittest discover -s tests -v` 直接从 SKILL.md 抽取发布代码，测试日期、字段、代码归属、单位、分页与错误传播，不访问网络（V3.11.3 共 300 条离线测试，另有 8 条联网测试默认跳过）。
 
 真实网络测试需显式开启，日期须是源已发布数据的交易日：
 

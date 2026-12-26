@@ -40,6 +40,8 @@ A self-contained Skill file that consolidates raw A-share and related market dat
 
 > **V3.11.0 (2026-12-14) adds 19 entries (12 primary, 7 backup):** a real-time snapshot of every SSE/SZSE/BSE stock (about 5,580 in 7-10 seconds), THS K-lines with turnover value that finally cover Beijing Exchange history, the National Bureau of Statistics database (CPI / PPI / GDP / M2 and more), CNY central parity and Shibor, official index daily bars (CSI with trailing-PE history), ETF creation/redemption baskets, trading halts, and a new mutual-fund layer. The seven backups give fund flow, boards, limit-up pools, block trades and dragon-tiger data a second route when Eastmoney blocks you. All zero-auth, no new dependencies.
 >
+> **V3.11.3 (2026-12-26)** fixes lock-up history for a past date picking up batches that unlock later. Chip cost-range endpoints now use the first price level where the cumulative share reaches each cutoff. When current-year EPS is positive, `full_valuation()` reports 0% growth for a flat next-year EPS forecast and -100% for a forecast of zero (it used to be empty). Unknown substitution rules in ETF baskets no longer turn into NaN under pandas 3 (thanks @cgn2shs). The install command now includes `lxml`.
+>
 > **V3.11.2 (2026-12-18)** fixes §1.6 `apply_adjust()` picking a future adjustment factor when dates are written as 8 digits like `20220112` (thanks @cgn2shs). Dates may start with `YYYY-MM-DD` or be eight digits `YYYYMMDD`; other formats and invalid dates now raise `ValueError` instead of being priced wrong.
 >
 > **V3.11.1 (2026-12-14)** fixes wrong backward-adjusted prices on the latest trading day in Tencent K-lines (Tencent's old endpoint spliced cached history onto the live quote; please update if you use `adjust='hfq'`), and adds turnover value and turnover rate to daily / weekly / monthly bars. Loss-making companies no longer get a negative forward PE or PEG.
@@ -81,7 +83,7 @@ Plus 12 backups: official dragon-tiger, fund flow (Sina / Tencent), filings, off
 ## Architecture
 
 ```
-China A-Share Full-Stack Data · 16-Layer Architecture · V3.11.2
+China A-Share Full-Stack Data · 16-Layer Architecture · V3.11.3
 │  (Priority: Tencent / exchanges and official bodies first — no IP bans; mootdx quote commands return empty since 2026-09,
 │   so it is only used for financials and F10; Eastmoney only for exclusive data, with built-in throttling)
 ├── Market Data    Tencent + TDX site + Baidu + Sina   Live price / PE / PB / market cap + Index/ETF + K-lines (w/ MA5/10/20)
@@ -132,8 +134,8 @@ mkdir -p ~/.claude/skills/a-stock-data
 curl -o ~/.claude/skills/a-stock-data/SKILL.md \
   https://raw.githubusercontent.com/simonlin1212/a-stock-data/main/SKILL.md
 
-# 3. Install dependencies (V3.0: akshare no longer needed; none added since)
-pip install mootdx requests pandas stockstats numpy baostock xlrd openpyxl
+# 3. Install dependencies (V3.0: akshare no longer needed; lxml parses the THS web tables and was added to this list in V3.11.3)
+pip install mootdx requests pandas stockstats numpy baostock xlrd openpyxl lxml
 ```
 
 Launch Claude Code and say "Check the valuation of 688017" — the skill activates automatically.
@@ -575,7 +577,7 @@ cninfo IRM only covers Shenzhen-listed companies; Shanghai tickers return 0 rows
 
 ## Verification
 
-`python3 -m unittest discover -s tests -v` extracts the shipped code directly from SKILL.md and checks dates, fields, symbol routing, units, pagination and error propagation without network access (292 offline tests as of V3.11.2, plus 8 live tests skipped by default).
+`python3 -m unittest discover -s tests -v` extracts the shipped code directly from SKILL.md and checks dates, fields, symbol routing, units, pagination and error propagation without network access (300 offline tests as of V3.11.3, plus 8 live tests skipped by default).
 
 Live tests are opt-in; the date must be a trading day the sources have already published:
 

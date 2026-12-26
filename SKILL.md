@@ -2,17 +2,19 @@
 name: a-stock-data
 description: 当任务需要写代码实际获取A股及相关市场数据时使用——行情/K线/逐笔(腾讯日周月前后复权+分钟线+当日逐笔、通达信官网全市场盘后包、百度、全市场实时快照、同花顺K线含北交所)、研报(东财+新浪+同花顺+iwencai)、信号(热点/北向/龙虎榜/解禁/行业/板块资金流)、资金面(融资融券/大宗/股东户数/分红/资金流/ETF份额/ETF申赎清单)、新闻(财联社/东财/华尔街见闻/新闻联播)、财务三表/F10/估值历史/ST名单/停复牌、公告(巨潮)、打板(涨停池/连板/炸板率/监控池/异动)、ETF期权、舆情互动(互动易/上证e互动/热榜)、筹码分布、复权因子、申万行业变迁、宏观与利率(社融/PMI/中债收益率曲线/回购定盘利率/LPR/全球宏观日历/CPI·PPI·GDP·M2等统计局数据/人民币中间价/Shibor)、指数成分/权重/估值/官方日线/交易日历、期货与大宗商品(五家期货交易所日行情/商品与股指期权/持仓排名/期货日K含大商所/实时期货/A50/上海金)、事件驱动(业绩预告/机构调研/增减持/回购/股权质押/新股申购)、可转债、公募基金(净值/重仓股/排行)等真实数据。十六层·106端点(含12备胎)·37个来源·内嵌全部可运行代码，自包含零外部文件；优先用腾讯/交易所官方等不封IP源，东财接口已内置限流防封，主源被封可查「备用源速查」降级。仅在需要调用数据接口取数时使用：A股概念解释、投资观点讨论、策略问答等无需取数的话题不要加载本skill。
 origin: custom
-version: 3.11.2
+version: 3.11.3
 ---
 
 > 📦 项目主页：https://github.com/simonlin1212/a-stock-data — 更新、反馈、支持作者
 > 
 > 作者：Simon 林 · X [@linsizhen](https://x.com/linsizhen) · 邮箱：simonlin0423@gmail.com
 
-# A股全栈数据工具包 V3.11.2
+# A股全栈数据工具包 V3.11.3
 
 十六层数据架构，106 个能力端点（94 主端点 + 12 备胎）、37 个来源。V3.11 新增的 19 个入口于 2026-12-14 实测，V3.10 新增的 2 个入口于 2026-09-22 实测，V3.9 新增的 25 个入口于 2026-09-20 实测；旧端点的验证日期见各章节。覆盖主板/创业板/科创板/ST，北交所覆盖依端点而异；已有备胎的数据可按「备用源速查」降级。
 
+> **V3.11.3（2026-12-26）：** 修 §3.6 `lockup_expiry()` 查过去的日期时「历史解禁」混进之后的批次；§4.6 筹码成本区间的端点改取累计占比首次达到相应分位的价位；`full_valuation()` 在当年 EPS 为正、下一年预测持平或降到零时给出 0 / -100 的增速；pandas 3 下 `etf_pcf()` 的未知替代规则保留 `None`；安装命令补上 `lxml`。
+>
 > **V3.11.2（2026-12-18）：** 修 §1.6 `apply_adjust()` 遇到 `20220112` 这种 8 位日期会套上未来的复权因子；日期只认 `YYYY-MM-DD` 开头或 8 位 `YYYYMMDD`，其他写法报错并写明是 K 线还是因子、第几行。
 >
 > **V3.11.1（2026-12-14）：** 修 §1.2 `tencent_kline()` 后复权**最近一个交易日**的价格出错：腾讯旧接口会把缓存的历史和当天实时价拼在一起，
@@ -482,7 +484,7 @@ ETF期权层 (V3.3 新增)
 ## Prerequisites
 
 ```bash
-pip install mootdx requests pandas stockstats numpy baostock xlrd openpyxl
+pip install mootdx requests pandas stockstats numpy baostock xlrd openpyxl lxml
 ```
 
 | 依赖 | 版本要求 | 用途 |
@@ -495,6 +497,7 @@ pip install mootdx requests pandas stockstats numpy baostock xlrd openpyxl
 | baostock | >= 0.8 | §6.5/§6.6 估值历史·换手率·停牌·ST·退市日，§6.8 ST 名单兜底（TCP，免注册免 key；**不支持北交所**） |
 | xlrd | >= 2.0 | 读 `.xls`（§6.7 申万行业分类、§12 中证） |
 | openpyxl | any | 读 `.xlsx`（§11.1 社融、§12 国证、深交所两融） |
+| lxml | 随 pandas 版本（pandas 2.3 要 ≥ 4.9.2，pandas 3 要 ≥ 6.0） | `pandas.read_html` 解析网页表格：§2.2 同花顺一致预期 EPS；「完整调研流程」的 `full_valuation()` 用它取 EPS 算前向 PE 和 PEG |
 
 > **架构：** 除 mootdx 与 baostock（均为 TCP 客户端库）外，所有数据源均为直连 HTTP API，不经第三方数据封装。每个 HTTP 端点的底层 URL/参数完全暴露，方便调试和定制。
 
@@ -9207,7 +9210,7 @@ mkdir -p ~/.claude/skills/a-stock-data
 cp SKILL.md ~/.claude/skills/a-stock-data/SKILL.md
 
 # 3. 安装 Python 依赖
-pip install mootdx requests pandas stockstats numpy baostock xlrd openpyxl
+pip install mootdx requests pandas stockstats numpy baostock xlrd openpyxl lxml
 
 # 4. (可选) 配置 iwencai API Key
 export IWENCAI_API_KEY="your_key_here"
