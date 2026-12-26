@@ -3656,7 +3656,7 @@ for d in data[:5]:
 def dividend_history(code: str, page_size: int = 20) -> list[dict]:
     """
     分红送转历史。
-    返回: [{date, bonus_rmb(每股派息), transfer_ratio(转增比例), bonus_ratio(送股比例)}]
+    返回: [{date, bonus_rmb(每股税前派息，元), transfer_ratio(每10股转增), bonus_ratio(每10股送股)}]
     """
     data = eastmoney_datacenter(
         "RPT_SHAREBONUS_DET",
@@ -3666,10 +3666,11 @@ def dividend_history(code: str, page_size: int = 20) -> list[dict]:
     )
     rows = []
     for row in data:
+        cash_per_ten = row.get("PRETAX_BONUS_RMB", 0)  # 东财按每10股披露，接口返回每股金额
         rows.append({
             "date": str(row.get("EX_DIVIDEND_DATE", ""))[:10],
-            "bonus_rmb": row.get("PRETAX_BONUS_RMB", 0),    # 每股派息(税前)
-            "transfer_ratio": row.get("TRANSFER_RATIO", 0),  # 每10股转增
+            "bonus_rmb": cash_per_ten / 10 if cash_per_ten is not None else None,
+            "transfer_ratio": row.get("IT_RATIO") or 0,  # 每10股转增
             "bonus_ratio": row.get("BONUS_RATIO", 0),        # 每10股送股
             "plan": row.get("ASSIGN_PROGRESS", ""),           # 进度
         })
