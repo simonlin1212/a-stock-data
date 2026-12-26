@@ -3832,7 +3832,9 @@ def chip_distribution(df: pd.DataFrame, grid_size: int = 300, decay: float = 1.0
 
     def price_at(q: float) -> float:
         # 筹码集中在离散价位上，取累计占比首次达到 q 的价位，避免在空档里插值。
-        return float(grid[np.searchsorted(cum, q, side="left")])
+        # 留 1e-12 容差：累计值本应正好等于 q 时，浮点误差（如 0.9499999999999998）会让它跳到下一个价位。
+        i = int(np.searchsorted(cum, q - 1e-12, side="left"))
+        return float(grid[min(i, len(grid) - 1)])
 
     p05, p15, p85, p95 = (price_at(q) for q in (0.05, 0.15, 0.85, 0.95))
     peak_i = int(np.argmax(chips))

@@ -41,3 +41,14 @@ class ChipDistributionTests(unittest.TestCase):
     def test_exact_quantile_stops_at_first_price_reaching_it(self):
         result = self.two_prices(5)
         self.assertEqual(result["cost_90"], (10, 10))
+
+    def test_exact_quantile_survives_float_rounding(self):
+        # 累计到 11 元正好 95%，浮点累加得 0.9499999999999998；上沿应停在 11 元，不跳到 11.5 元。
+        bars = pd.DataFrame([
+            dict(date="2026-11-02", high=10, low=10, close=10, turn=1),
+            dict(date="2026-11-03", high=11, low=11, close=11, turn=14),
+            dict(date="2026-11-04", high=10.5, low=10.5, close=10.5, turn=20),
+            dict(date="2026-11-05", high=11.5, low=11.5, close=11.5, turn=5),
+        ])
+        result = self.distribution(bars)
+        self.assertAlmostEqual(result["cost_90"][1], 11, delta=0.01)
