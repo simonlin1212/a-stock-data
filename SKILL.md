@@ -8141,6 +8141,7 @@ def calc_peg(pe: float, cagr: float) -> float:
 当年 EPS 为正时，`digest_years` 在 PE 已达到或低于 30x 时为 `0`；PE 高于 30x 且预期增长为正时返回消化年数。
 若当年 EPS 缺失或非正，或 PE 高于 30x 但下一年预测缺失、盈利不增长，无法得出有限消化时间，返回 `None`（JSON 中为 `null`）。
 当年 EPS 缺失或非正时，前向 PE、EPS 增速和 PEG 也返回 `None`。
+当年 EPS 为正时，下一年预测持平对应 `cagr_pct=0`，降至零对应 `-100`，缺少下一年预测才返回 `None`。
 
 ```python
 import requests
@@ -8192,7 +8193,8 @@ def full_valuation(code: str) -> dict:
     # 3. 估值指标
     positive_eps = eps_cur is not None and eps_cur > 0
     pe_fwd = price / eps_cur if positive_eps else float("inf")
-    cagr = (eps_next / eps_cur - 1) if (positive_eps and eps_next) else 0
+    has_growth_data = positive_eps and eps_next is not None
+    cagr = (eps_next / eps_cur - 1) if has_growth_data else 0
     peg = pe_fwd / (cagr * 100) if cagr > 0 else float("inf")
     digest = pe_digestion(pe_fwd, cagr) if positive_eps else float("inf")
 
@@ -8205,7 +8207,7 @@ def full_valuation(code: str) -> dict:
         "eps_cur": eps_cur,
         "eps_next": eps_next,
         "pe_fwd": round(pe_fwd, 1) if positive_eps else None,
-        "cagr_pct": round(cagr * 100, 0) if cagr else None,
+        "cagr_pct": round(cagr * 100, 0) if has_growth_data else None,
         "peg": round(peg, 2) if peg != float("inf") else None,
         "digest_years": round(digest, 1) if math.isfinite(digest) else None,
         "analyst_count": analyst_count,
