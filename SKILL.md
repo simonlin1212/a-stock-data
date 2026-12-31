@@ -4711,7 +4711,8 @@ def sw_industry_as_of(df: pd.DataFrame, code: str, as_of: str) -> Optional[dict]
     sub = df[(df["code"] == code) & (df["start_date"] <= pd.Timestamp(as_of))]
     if sub.empty:
         return None                  # 该日尚未上市 / 无归属记录
-    row = sub.iloc[-1]
+    # 缓存或拼接后的记录未必按日期升序排列；同一生效日仍取最后一条。
+    row = sub[sub["start_date"] == sub["start_date"].max()].iloc[-1]
     return {"code": code, "as_of": as_of,
             "industry_code": row["industry_code"],
             "l1_code": row["l1_code"], "l2_code": row["l2_code"],
