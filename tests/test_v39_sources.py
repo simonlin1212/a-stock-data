@@ -977,6 +977,22 @@ class LockupExpiryTests(unittest.TestCase):
         self.assertEqual([r["date"] for r in result["upcoming"]],
                          ["2024-03-01", "2024-03-02", "2024-03-03"])
 
+    def test_released_and_tradable_shares_are_not_mixed_up(self):
+        # 301578 2026-12-28 的真实记录：解除限售 7533.513 万股，公告写明实际可上市流通 4296.92 万股，占总股本按后者算。
+        # FREE_SHARES 是解禁后的流通股总数，FREE_RATIO 是占流通股
+        row = {"FREE_DATE": "2026-12-28 00:00:00", "FREE_SHARES_TYPE": "首发原股东限售股份",
+               "CURRENT_FREE_SHARES": 4296.92, "ABLE_FREE_SHARES": 7533.513, "FREE_SHARES": 7309.007,
+               "FREE_RATIO": 0.587893813756, "TOTAL_RATIO": 0.406362697234}
+        ns = {"eastmoney_datacenter": lambda *a, **k: [row, {"FREE_DATE": "2026-12-29 00:00:00"}]}
+        exec(_block_defining("lockup_expiry").split("# 用法")[0], ns)
+        result = ns["lockup_expiry"]("301578", "2026-12-28")
+        for part in ("history", "upcoming"):
+            with self.subTest(part=part):
+                batch, unknown = result[part]
+                self.assertEqual((batch["shares"], batch["able_shares"], batch["ratio"]),
+                                 (7533.513, 4296.92, 0.406362697234))
+                self.assertEqual((unknown["shares"], unknown["able_shares"], unknown["ratio"]), (None, None, None))
+
     def test_trade_date_is_only_in_upcoming_with_zero_horizon(self):
         result = self.calendar(0)
         self.assertEqual([r["date"] for r in result["upcoming"]], ["2024-03-01"])

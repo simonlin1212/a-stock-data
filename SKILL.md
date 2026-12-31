@@ -3131,7 +3131,9 @@ if realtime:
 直连东财 datacenter API，不依赖第三方封装。
 
 ```python
+import re
 import requests
+from collections import Counter
 from datetime import datetime, timedelta
 
 def dragon_tiger_board(code: str, trade_date: str, look_back: int = 30) -> dict:
@@ -3139,7 +3141,8 @@ def dragon_tiger_board(code: str, trade_date: str, look_back: int = 30) -> dict:
     龙虎榜数据聚合。
     trade_date: YYYY-MM-DD
     look_back: 回看天数
-    返回: {records: [...], seats: {buy: [...], sell: [...]}, institution: {...}}
+    返回: {records: [...], seats: {buy: [...], sell: [...]}, institution: {buy_amt, sell_amt, net_amt}, boards: [...]}
+    金额单位 万元。seats / institution 是最近一次上榜的；当天有多个上榜原因时取单日口径那套，全部在 boards 里。
     """
     start = datetime.strptime(trade_date, "%Y-%m-%d") - timedelta(days=look_back)
     start_str = start.strftime("%Y-%m-%d")
@@ -3160,58 +3163,48 @@ def dragon_tiger_board(code: str, trade_date: str, look_back: int = 30) -> dict:
             "turnover": round(float(row.get("TURNOVERRATE") or 0), 2),
         })
 
-    # 2. 最近上榜的买卖席位
-    # ⚠️ buy_data/sell_data 必须在 if 之前初始化：第 3 步无条件遍历它们，
-    # 而回看窗口内无上榜记录（大市值 / 低换手率标的的常态）时 if 分支不执行，
-    # 变量从未绑定 → UnboundLocalError，调用方拿到的是崩溃而不是"空结果"（#45）。
-    buy_data, sell_data = [], []
-    seats = {"buy": [], "sell": []}
+    # 2. 最近一次上榜的买卖席位和机构净额
+    # 同一天可能因几个原因上榜，各有一套席位，统计区间也不同（单日 / 连续三日），混在一起会重复计算，
+    # 所以按 TRADE_ID 分开放进 boards；seats / institution 取其中一套，优先单日口径。
+    # 回看窗口内没上榜是常态（大市值 / 低换手率），这时 boards 为空、席位为空表（#45）。
+    def seat(row):
+        return {"name": row.get("OPERATEDEPT_NAME", ""),
+                "buy_amt": round((row.get("BUY") or 0) / 10000, 1),
+                "sell_amt": round((row.get("SELL") or 0) / 10000, 1),
+                "net": round((row.get("NET") or 0) / 10000, 1)}
+
+    def institution_net(buys, sells):
+        # OPERATEDEPT_CODE="0" 是机构专用席位。买入榜、卖出榜每一行都同时带买入额和卖出额，两个都要算；
+        # 同一席位两张榜都上时只算一次。机构席位不显示名称，只能按买卖额辨认，同一张榜里金额相同的算不同席位。
+        on_buy, on_sell = (Counter((r.get("BUY") or 0, r.get("SELL") or 0) for r in rows
+                                   if str(r.get("OPERATEDEPT_CODE", "")) == "0") for rows in (buys, sells))
+        amounts = list((on_buy | on_sell).elements())
+        buy, sell = sum(x[0] for x in amounts), sum(x[1] for x in amounts)
+        return {"buy_amt": round(buy / 10000, 1), "sell_amt": round(sell / 10000, 1),
+                "net_amt": round((buy - sell) / 10000, 1)}
+
+    boards = []
     if records:
         latest_date = records[0]["date"]
-        # 买入席位
-        buy_data = eastmoney_datacenter(
-            "RPT_BILLBOARD_DAILYDETAILSBUY",
-            filter_str=f"(TRADE_DATE='{latest_date}')(SECURITY_CODE=\"{code}\")",
-            page_size=10,
-            sort_columns="BUY", sort_types="-1",
-        )
-        for row in buy_data[:5]:
-            seats["buy"].append({
-                "name": row.get("OPERATEDEPT_NAME", ""),
-                "buy_amt": round((row.get("BUY") or 0) / 10000, 1),
-                "sell_amt": round((row.get("SELL") or 0) / 10000, 1),
-                "net": round((row.get("NET") or 0) / 10000, 1),
-            })
-        # 卖出席位
-        sell_data = eastmoney_datacenter(
-            "RPT_BILLBOARD_DAILYDETAILSSELL",
-            filter_str=f"(TRADE_DATE='{latest_date}')(SECURITY_CODE=\"{code}\")",
-            page_size=10,
-            sort_columns="SELL", sort_types="-1",
-        )
-        for row in sell_data[:5]:
-            seats["sell"].append({
-                "name": row.get("OPERATEDEPT_NAME", ""),
-                "buy_amt": round((row.get("BUY") or 0) / 10000, 1),
-                "sell_amt": round((row.get("SELL") or 0) / 10000, 1),
-                "net": round((row.get("NET") or 0) / 10000, 1),
-            })
+        # 每个上榜原因买、卖各 5 席，实测同一天最多 3 个原因
+        buy_data, sell_data = (eastmoney_datacenter(
+            report, filter_str=f"(TRADE_DATE='{latest_date}')(SECURITY_CODE=\"{code}\")",
+            page_size=50, sort_columns=side, sort_types="-1",
+        ) for report, side in (("RPT_BILLBOARD_DAILYDETAILSBUY", "BUY"), ("RPT_BILLBOARD_DAILYDETAILSSELL", "SELL")))
+        for row in data:
+            if str(row.get("TRADE_DATE", ""))[:10] != latest_date:
+                continue
+            buys, sells = ([r for r in rows if str(r.get("TRADE_ID")) == str(row.get("TRADE_ID"))]
+                           for rows in (buy_data, sell_data))
+            boards.append({"reason": row.get("EXPLANATION", ""),
+                           "seats": {"buy": [seat(r) for r in buys[:5]], "sell": [seat(r) for r in sells[:5]]},
+                           "institution": institution_net(buys, sells)})
 
-    # 3. 机构买卖统计（从买卖席位明细中筛选 OPERATEDEPT_CODE="0" 即机构专用席位）
-    institution = {"buy_amt": 0, "sell_amt": 0, "net_amt": 0}
-    for detail_data, side in [(buy_data, "buy"), (sell_data, "sell")]:
-        for row in detail_data:
-            if str(row.get("OPERATEDEPT_CODE", "")) == "0":
-                amt = (row.get("BUY") or 0) if side == "buy" else (row.get("SELL") or 0)
-                if side == "buy":
-                    institution["buy_amt"] += amt
-                else:
-                    institution["sell_amt"] += amt
-    institution["buy_amt"] = round(institution["buy_amt"] / 10000, 1)
-    institution["sell_amt"] = round(institution["sell_amt"] / 10000, 1)
-    institution["net_amt"] = round(institution["buy_amt"] - institution["sell_amt"], 1)
-
-    return {"records": records, "seats": seats, "institution": institution}
+    # 多日口径的原因都写着「连续」或「累计」
+    single_day = [b for b in boards if not re.search("连续|累计", b["reason"] or "")]
+    main = (single_day or boards or [{"seats": {"buy": [], "sell": []},
+                                      "institution": {"buy_amt": 0, "sell_amt": 0, "net_amt": 0}}])[0]
+    return {"records": records, "seats": main["seats"], "institution": main["institution"], "boards": boards}
 
 # 用法
 data = dragon_tiger_board("002475", "2026-05-17")
@@ -3235,6 +3228,7 @@ def lockup_expiry(code: str, trade_date: str, forward_days: int = 90) -> dict:
     """
     限售解禁日历。history 只含 trade_date 之前的解禁，upcoming 从 trade_date 当天起算。
     返回: {history: [...], upcoming: [...]}
+    每批: {date, type, shares(解除限售总量,万股), able_shares(其中实际可流通,万股), ratio(able_shares 占总股本,小数)}；东财没给的为 None
     """
     start = datetime.strptime(trade_date, "%Y-%m-%d").date()
     # 1. 在取最近 15 条之前限定日期，避免待解禁批次挤掉历史记录。
@@ -3250,9 +3244,9 @@ def lockup_expiry(code: str, trade_date: str, forward_days: int = 90) -> dict:
         history.append({
             "date": str(row.get("FREE_DATE", ""))[:10],
             "type": row.get("FREE_SHARES_TYPE", ""),        # 解禁类型(东财2026改列名, 旧LIMITED_STOCK_TYPE已废)
-            "shares": row.get("FREE_SHARES", 0),             # 本次解禁股数(万股)
-            "able_shares": row.get("ABLE_FREE_SHARES", 0),   # 实际可流通股数(万股, 更贴近真实抛压)
-            "ratio": row.get("FREE_RATIO", 0),               # 占总股本比(小数, ×100 得百分比)
+            "shares": row.get("ABLE_FREE_SHARES"),           # 本次解除限售的总股数(万股)，含暂时还不能卖的；FREE_SHARES 是解禁后的流通股总数，别用
+            "able_shares": row.get("CURRENT_FREE_SHARES"),   # 其中实际可上市流通的股数(万股, 更贴近真实抛压)，可能为 0
+            "ratio": row.get("TOTAL_RATIO"),                 # able_shares 占总股本比(小数, ×100 得百分比)；FREE_RATIO 是占流通股
         })
 
     # 2. 未来待解禁
@@ -3268,9 +3262,9 @@ def lockup_expiry(code: str, trade_date: str, forward_days: int = 90) -> dict:
         upcoming.append({
             "date": str(row.get("FREE_DATE", ""))[:10],
             "type": row.get("FREE_SHARES_TYPE", ""),        # 解禁类型(东财2026改列名, 旧LIMITED_STOCK_TYPE已废)
-            "shares": row.get("FREE_SHARES", 0),             # 本次解禁股数(万股)
-            "able_shares": row.get("ABLE_FREE_SHARES", 0),   # 实际可流通股数(万股, 更贴近真实抛压)
-            "ratio": row.get("FREE_RATIO", 0),               # 占总股本比(小数, ×100 得百分比)
+            "shares": row.get("ABLE_FREE_SHARES"),           # 本次解除限售的总股数(万股)，含暂时还不能卖的；FREE_SHARES 是解禁后的流通股总数，别用
+            "able_shares": row.get("CURRENT_FREE_SHARES"),   # 其中实际可上市流通的股数(万股, 更贴近真实抛压)，可能为 0
+            "ratio": row.get("TOTAL_RATIO"),                 # able_shares 占总股本比(小数, ×100 得百分比)；FREE_RATIO 是占流通股
         })
 
     return {"history": history, "upcoming": upcoming}
@@ -3279,7 +3273,7 @@ def lockup_expiry(code: str, trade_date: str, forward_days: int = 90) -> dict:
 data = lockup_expiry("002475", "2026-05-17")
 print(f"历史解禁 {len(data['history'])} 批")
 for h in data["history"][:5]:
-    print(f"  {h['date']}: {h['type']} 数量={h['shares']}")
+    print(f"  {h['date']}: {h['type']} 解除限售{h['shares']}万股，实际可流通{h['able_shares']}万股")
 if data["upcoming"]:
     print(f"未来90天待解禁 {len(data['upcoming'])} 批")
 else:
@@ -3668,10 +3662,10 @@ def dividend_history(code: str, page_size: int = 20) -> list[dict]:
     for row in data:
         cash_per_ten = row.get("PRETAX_BONUS_RMB", 0)  # 东财按每10股披露，接口返回每股金额
         rows.append({
-            "date": str(row.get("EX_DIVIDEND_DATE", ""))[:10],
+            "date": (row.get("EX_DIVIDEND_DATE") or "")[:10] or None,  # 除权除息日；预案还没定日期时为 None
             "bonus_rmb": cash_per_ten / 10 if cash_per_ten is not None else None,
             "transfer_ratio": row.get("IT_RATIO") or 0,  # 每10股转增
-            "bonus_ratio": row.get("BONUS_RATIO", 0),        # 每10股送股
+            "bonus_ratio": row.get("BONUS_RATIO") or 0,      # 每10股送股
             "plan": row.get("ASSIGN_PROGRESS", ""),           # 进度
         })
     return rows
