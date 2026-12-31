@@ -4193,12 +4193,14 @@ for n in news[:5]:
 ```python
 import requests
 import hashlib
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+_CN_TZ = timezone(timedelta(hours=8))
 
 def cls_telegraph(page_size: int = 50) -> list[dict]:
     """
     财联社电报（全市场实时快讯）。v1 API + 本地签名，零 key。
-    返回: [{title, content, time}]  time 已转为 'YYYY-MM-DD HH:MM:SS'
+    返回: [{title, content, time}]  time 为北京时间 'YYYY-MM-DD HH:MM:SS'
     """
     params = {"appName": "CailianpressWeb", "os": "web", "sv": "7.7.5",
               "last_time": "", "refresh_type": "1", "rn": str(page_size)}
@@ -4213,7 +4215,7 @@ def cls_telegraph(page_size: int = 50) -> list[dict]:
     rows = []
     for item in (d.get("data") or {}).get("roll_data") or []:   # #46 同因
         ts = item.get("ctime")
-        t = datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S") if ts else ""
+        t = datetime.fromtimestamp(ts, _CN_TZ).strftime("%Y-%m-%d %H:%M:%S") if ts else ""
         rows.append({
             "title": item.get("title", "") or item.get("brief", ""),
             "content": item.get("content", "") or item.get("brief", ""),
@@ -4914,12 +4916,14 @@ past = suspension_list("2026-12-01")             # 过去某天
 
 ```python
 import requests
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+_CN_TZ = timezone(timedelta(hours=8))
 
 def _cninfo_ts_to_date(ts):
-    """巨潮 announcementTime 返回 Unix 毫秒整数，需转换为日期字符串。"""
+    """巨潮 announcementTime 返回 Unix 毫秒整数，按北京时间取公告日期。"""
     if isinstance(ts, (int, float)):
-        return datetime.fromtimestamp(ts / 1000).strftime("%Y-%m-%d")
+        return datetime.fromtimestamp(ts / 1000, _CN_TZ).strftime("%Y-%m-%d")
     return str(ts)[:10] if ts else ""
 
 # 巨潮 股票→orgId 映射（模块级缓存，首次调用时拉取一次，全程复用）
@@ -5100,13 +5104,15 @@ for s in zt[:3]:
 ### 8.2 同花顺涨停揭秘 — 涨停原因题材 + 封板成功率 + 板型
 
 ```python
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+_CN_TZ = timezone(timedelta(hours=8))
 
 def ths_limit_up_pool(date: str) -> list[dict]:
     """同花顺涨停揭秘（涨停原因 + 封板质量增强源）。date=YYYYMMDD。
     返回每只: code/name/price/pct/reason(涨停原因题材)/board_type(换手板/一字板/T字板)/
     seal_rate(封板成功率,0~1)/break_times(炸板次数)/seal_amount(封单额,元)/
-    high_days(几天几板)/first_time(首次涨停时间)/is_again(是否回封 0/1)"""
+    high_days(几天几板)/first_time(首次涨停时间，北京时间)/is_again(是否回封 0/1)"""
     url = "https://data.10jqka.com.cn/dataapi/limit_up/limit_up_pool"
     params = {"page": 1, "limit": 200,
               "field": "199112,10,9001,330323,330324,330325,9002,330329,133971,133970,1968584,3475914,9003,9004",
@@ -5125,7 +5131,7 @@ def ths_limit_up_pool(date: str) -> list[dict]:
             "reason": it.get("reason_type", ""), "board_type": it.get("limit_up_type", ""),
             "seal_rate": it.get("limit_up_suc_rate"), "break_times": it.get("open_num") or 0,
             "seal_amount": it.get("order_amount"), "high_days": it.get("high_days", ""),
-            "first_time": datetime.fromtimestamp(int(ft)).strftime("%H:%M:%S") if ft else "",
+            "first_time": datetime.fromtimestamp(int(ft), _CN_TZ).strftime("%H:%M:%S") if ft else "",
             "is_again": it.get("is_again_limit")})
     return out
 
@@ -5418,12 +5424,14 @@ print(f"  Delta={g['delta']} Gamma={g['gamma']} Theta={g['theta']} Vega={g['vega
 
 ```python
 import requests
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+_CN_TZ = timezone(timedelta(hours=8))
 
 def cninfo_irm(code: str, page_size: int = 30, page_num: int = 1) -> list[dict]:
     """互动易问答（巨潮，深市公司）。code: 6位代码。沪市公司实测返回 0 条，请用 §10.3 sse_e_interaction()。
     返回每条: code/company/question(投资者提问)/answer(公司回复,None=未回复)/
-    answerer(回答方)/ask_time。"""
+    answerer(回答方)/ask_time(北京时间)。"""
     try:
         r1 = requests.post("https://irm.cninfo.com.cn/newircs/index/queryKeyboardInfo",
             data={"keyWord": code}, headers={"User-Agent": UA}, timeout=10)
@@ -5446,7 +5454,7 @@ def cninfo_irm(code: str, page_size: int = 30, page_num: int = 1) -> list[dict]:
         out.append({"code": it.get("stockCode"), "company": it.get("companyShortName"),
             "question": it.get("mainContent"), "answer": it.get("attachedContent"),
             "answerer": it.get("attachedAuthor"),
-            "ask_time": datetime.fromtimestamp(pd / 1000).strftime("%Y-%m-%d %H:%M") if pd else ""})
+            "ask_time": datetime.fromtimestamp(pd / 1000, _CN_TZ).strftime("%Y-%m-%d %H:%M") if pd else ""})
     return out
 
 # 用法: 看公司怎么回应投资者关切
