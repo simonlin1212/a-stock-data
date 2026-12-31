@@ -40,6 +40,8 @@ A self-contained Skill file that consolidates raw A-share and related market dat
 
 > **V3.11.0 (2026-12-14) adds 19 entries (12 primary, 7 backup):** a real-time snapshot of every SSE/SZSE/BSE stock (about 5,580 in 7-10 seconds), THS K-lines with turnover value that finally cover Beijing Exchange history, the National Bureau of Statistics database (CPI / PPI / GDP / M2 and more), CNY central parity and Shibor, official index daily bars (CSI with trailing-PE history), ETF creation/redemption baskets, trading halts, and a new mutual-fund layer. The seven backups give fund flow, boards, limit-up pools, block trades and dragon-tiger data a second route when Eastmoney blocks you. All zero-auth, no new dependencies.
 >
+> **V3.11.4 (2027-01-01)** fixes lock-up share counts and ratios read from the wrong columns, institutional net buying on the dragon-tiger board leaving out either the buy or the sell amount of each seat, dividends per share that were 10 times too large with transfer shares always 0, and shareholder counts limited to one period. CNINFO filing dates, CLS newswire times, 10jqka first limit-up times and investor Q&A question times are now always Beijing time (thanks @cgn2shs and @yuanshane76-lang). If you use lock-up or dividend data, please update: field names are unchanged but the values are different.
+>
 > **V3.11.3 (2026-12-26)** fixes lock-up history for a past date picking up batches that unlock later. Chip cost-range endpoints now use the first price level where the cumulative share reaches each cutoff. When current-year EPS is positive, `full_valuation()` reports 0% growth for a flat next-year EPS forecast and -100% for a forecast of zero (it used to be empty). Unknown substitution rules in ETF baskets no longer turn into NaN under pandas 3 (thanks @cgn2shs). The install command now includes `lxml`.
 >
 > **V3.11.2 (2026-12-18)** fixes §1.6 `apply_adjust()` picking a future adjustment factor when dates are written as 8 digits like `20220112` (thanks @cgn2shs). Dates may start with `YYYY-MM-DD` or be eight digits `YYYYMMDD`; other formats and invalid dates now raise `ValueError` instead of being priced wrong.
@@ -83,7 +85,7 @@ Plus 12 backups: official dragon-tiger, fund flow (Sina / Tencent), filings, off
 ## Architecture
 
 ```
-China A-Share Full-Stack Data · 16-Layer Architecture · V3.11.3
+China A-Share Full-Stack Data · 16-Layer Architecture · V3.11.4
 │  (Priority: Tencent / exchanges and official bodies first — no IP bans; mootdx quote commands return empty since 2026-09,
 │   so it is only used for financials and F10; Eastmoney only for exclusive data, with built-in throttling)
 ├── Market Data    Tencent + TDX site + Baidu + Sina   Live price / PE / PB / market cap + Index/ETF + K-lines (w/ MA5/10/20)
@@ -189,9 +191,9 @@ There are 94 primary entries and 12 backups. Counts refer to capability entries:
 | THS Northbound (historical) | Local self-cached daily history |
 | Eastmoney Sector Membership | All sectors a stock belongs to (industry/concept/region mixed) + BK code + daily change + leading stock (V3.2.2, replaced Baidu PAE, one request) |
 | **Eastmoney Fund Flow** | Main / Large / Medium / Small / Super-large order minute-level net inflow (V3.1, replaced Baidu PAE) |
-| Dragon Tiger Board | Appearance records + Top 5 buy/sell brokerages + institutional activity |
+| Dragon Tiger Board | Appearance records + Top 5 buy/sell brokerages and institutional net amount for the latest appearance; several listing reasons on that day are kept apart |
 | Daily Dragon Tiger (Full Market) | All stocks on daily board + net buy ranking + appearance reasons |
-| Lockup Expiry Calendar | Historical releases + 90-day upcoming expiry alerts |
+| Lockup Expiry Calendar | Historical releases + 90-day upcoming expiry alerts; total released shares and the part that can actually trade are given separately |
 | **Industry Ranking** | Eastmoney industry change/up/down counts (V3.0, replaced THS 401) |
 | **Board Fund Flow** | Industry/concept/region × today/5d/10d main net inflow & ratio + super-large/large/medium/small tiers + leading stock (V3.5, same endpoint as Industry Ranking) |
 
@@ -201,8 +203,8 @@ There are 94 primary entries and 12 backups. Counts refer to capability entries:
 |----------|------|
 | **Margin Trading** | Daily margin balance / buy / repay + short selling balance |
 | **Block Trades** | Deal price/volume + buyer/seller brokerages + premium rate |
-| **Shareholder Count** | Quarterly holder count + QoQ change + avg shares per holder |
-| **Dividend History** | Per-share cash dividend / bonus shares / transfer shares |
+| **Shareholder Count** | Holder count for each disclosed period + change from the previous period + avg shares per holder |
+| **Dividend History** | Cash dividend per share, bonus and transfer shares per 10 shares, progress status |
 | **120-Day Fund Flow** | Main / large / medium / small order daily net inflow |
 | **Chip Distribution (CYQ)** | Profit ratio / average cost / 90-70 cost range & concentration / chip peak (computed locally, V3.7 new) |
 | **ETF Shares** | SSE daily archive (2022-01-04 still available in testing) / SZSE current snapshot, in 10k units (V3.9 new) |
@@ -577,7 +579,7 @@ cninfo IRM only covers Shenzhen-listed companies; Shanghai tickers return 0 rows
 
 ## Verification
 
-`python3 -m unittest discover -s tests -v` extracts the shipped code directly from SKILL.md and checks dates, fields, symbol routing, units, pagination and error propagation without network access (300 offline tests as of V3.11.3, plus 8 live tests skipped by default).
+`python3 -m unittest discover -s tests -v` extracts the shipped code directly from SKILL.md and checks dates, fields, symbol routing, units, pagination and error propagation without network access (320 offline tests as of V3.11.4, plus 8 live tests skipped by default).
 
 Live tests are opt-in; the date must be a trading day the sources have already published:
 
