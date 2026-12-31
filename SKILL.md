@@ -3623,11 +3623,11 @@ for d in data[:5]:
 ```python
 def holder_num_change(code: str, page_size: int = 10) -> list[dict]:
     """
-    股东户数变化（季度级）。
+    按截止日期倒序返回最近 page_size 期股东户数，可能包含非季末披露。
     返回: [{date, holder_num, change_num, change_ratio, avg_shares}]
     """
     data = eastmoney_datacenter(
-        "RPT_HOLDERNUMLATEST",
+        "RPT_HOLDERNUM_DET",
         filter_str=f'(SECURITY_CODE="{code}")',
         page_size=page_size,
         sort_columns="END_DATE", sort_types="-1",
@@ -3639,7 +3639,7 @@ def holder_num_change(code: str, page_size: int = 10) -> list[dict]:
             "holder_num": row.get("HOLDER_NUM", 0),
             "change_num": row.get("HOLDER_NUM_CHANGE", 0),
             "change_ratio": row.get("HOLDER_NUM_RATIO", 0),  # 环比%
-            "avg_shares": row.get("AVG_FREE_SHARES", 0),     # 户均持股
+            "avg_shares": row.get("AVG_HOLD_NUM"),           # 户均持股
         })
     return rows
 
